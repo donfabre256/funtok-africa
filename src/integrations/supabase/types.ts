@@ -20,6 +20,7 @@ export type Database = {
           feed_ad_frequency: number
           id: number
         }
+        ComputedFields: never
         Insert: {
           ads_enabled?: boolean
           feed_ad_frequency?: number
@@ -45,6 +46,7 @@ export type Database = {
           title: string
           video_bunny_id: string | null
         }
+        ComputedFields: never
         Insert: {
           clicks?: number
           created_at?: string
@@ -79,6 +81,7 @@ export type Database = {
           user_id: string
           video_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -119,6 +122,7 @@ export type Database = {
           owner_id: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           contact_user_id: string
           created_at?: string
@@ -145,6 +149,7 @@ export type Database = {
           unread: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           conversation_id: string
           last_read_at?: string
@@ -176,6 +181,7 @@ export type Database = {
           last_at: string
           last_message: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id: string
@@ -196,6 +202,7 @@ export type Database = {
           follower_id: string
           following_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           follower_id: string
@@ -216,6 +223,7 @@ export type Database = {
           seat: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           heartbeat_at?: string
           joined_at?: string
@@ -247,6 +255,7 @@ export type Database = {
           host_id: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ended_at?: string | null
@@ -265,15 +274,16 @@ export type Database = {
         Row: {
           created_at: string
           id: number
-          payload: Json
+          payload: NonNullable<Json>
           recipient_id: string
           room_id: string
           sender_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: never
-          payload: Json
+          payload: NonNullable<Json>
           recipient_id: string
           room_id: string
           sender_id: string
@@ -281,7 +291,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: never
-          payload?: Json
+          payload?: NonNullable<Json>
           recipient_id?: string
           room_id?: string
           sender_id?: string
@@ -302,6 +312,7 @@ export type Database = {
           user_id: string
           video_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           user_id: string
@@ -334,6 +345,7 @@ export type Database = {
           started_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           guest_id?: string | null
@@ -376,6 +388,7 @@ export type Database = {
           seller_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           bunny_video_id?: string | null
           category?: string
@@ -434,6 +447,7 @@ export type Database = {
           video_row_id: string | null
           video_share_id: string | null
         }
+        ComputedFields: never
         Insert: {
           audio_url?: string | null
           conversation_id: string
@@ -484,6 +498,7 @@ export type Database = {
           likes_count: number
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -518,6 +533,7 @@ export type Database = {
           id: number
           trending_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           boost_hashtags?: string[]
           id?: number
@@ -536,6 +552,7 @@ export type Database = {
           phone: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           phone: string
@@ -557,6 +574,7 @@ export type Database = {
           watch_duration: number
           watched_percent: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -610,6 +628,7 @@ export type Database = {
           visibility: string
           watch_time_total: number
         }
+        ComputedFields: never
         Insert: {
           allow_comments?: boolean
           allow_duet?: boolean
@@ -687,7 +706,10 @@ export type Database = {
       leave_group_live: { Args: { _room: string }; Returns: undefined }
       leave_live: { Args: { _room: string }; Returns: undefined }
       mark_read: { Args: { _cid: string }; Returns: undefined }
-      recalc_all_trending: { Args: never; Returns: undefined }
+      recalc_all_trending: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       recalc_trending: { Args: { _video_id: string }; Returns: undefined }
       record_share: { Args: { _video_id: string }; Returns: undefined }
       record_view: {
