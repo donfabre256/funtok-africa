@@ -12,6 +12,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    concurrency:
+      group: funtok-apk-${{ github.ref }}
+      cancel-in-progress: true
 
     steps:
       - name: Checkout repository
@@ -31,6 +34,12 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps --no-audit --no-fund
 
+      - name: Verify current app before packaging
+        run: |
+          npm run test -- --maxWorkers=2
+          npm run build
+
+      # Package one complete published deployment; publish app updates before running this job.
       - name: Bundle all web assets and routes
         run: |
           python3 - << 'PYEOF_INNER'
@@ -64,7 +73,6 @@ jobs:
                 html, body {
                   background-color: #000000 !important;
                   overflow-x: hidden !important;
-                  touch-action: pan-y !important;
                 }
               </style>
               '''
@@ -92,14 +100,14 @@ jobs:
           for r in routes:
               try:
                   req = urllib.request.Request(base_url + r, headers=headers)
-                  raw = urllib.request.urlopen(req).read().decode("utf-8")
+                  raw = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
                   clean = sanitize_html(raw)
                   route_htmls[r] = clean
                   matches = re.findall(r'["\'](/assets/[A-Za-z0-9_\-\.]+\.[a-z0-9]+)["\']', raw)
                   all_assets.update(matches)
                   print(f"Loaded route {r} ({len(raw)} bytes)")
               except Exception as e:
-                  print(f"Error checking route {r}: {e}")
+                  raise SystemExit(f"Required route {r} could not be packaged: {e}")
 
           # Crawl all dynamic JavaScript chunks recursively
           queue = [a for a in all_assets if a.endswith(".js")]
@@ -110,7 +118,7 @@ jobs:
               try:
                   url = base_url + curr
                   c_req = urllib.request.Request(url, headers=headers)
-                  code = urllib.request.urlopen(c_req).read().decode("utf-8")
+                  code = urllib.request.urlopen(c_req, timeout=30).read().decode("utf-8")
                   matches = re.findall(r'["\'](\.?/assets/[A-Za-z0-9_\-\.]+\.[a-z0-9]+|\./[A-Za-z0-9_\-\.]+\.[a-z0-9]+)["\']', code)
                   for m in matches:
                       if m.startswith("./"):
@@ -124,7 +132,7 @@ jobs:
                           visited.add(c)
                           queue.append(c)
               except Exception as e:
-                  print(f"Error analyzing chunk {curr}: {e}")
+                  raise SystemExit(f"Required script {curr} could not be packaged: {e}")
 
           print(f"Completely mapped {len(all_assets)} assets across all Funtok routes and code-split chunks.")
 
@@ -150,7 +158,7 @@ jobs:
               full_url = base_url + asset
               try:
                   areq = urllib.request.Request(full_url, headers=headers)
-                  with urllib.request.urlopen(areq) as resp:
+                  with urllib.request.urlopen(areq, timeout=30) as resp:
                       content = resp.read()
                       for target in targets:
                           local_path = target + asset
@@ -172,7 +180,8 @@ jobs:
 
       - name: Add Android platform
         run: |
-          npm install --no-save --legacy-peer-deps --no-audit --no-fund @capacitor/android@8.6.2
+          CAP_VERSION=$(node -p "require('@capacitor/core/package.json').version")
+          npm install --no-save --legacy-peer-deps --no-audit --no-fund "@capacitor/android@$CAP_VERSION"
           if [ ! -d "android" ]; then
             npx cap add android
           fi
@@ -238,7 +247,7 @@ jobs:
               </g>
             </g>
             <text x="540" y="1050" font-family="sans-serif" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="1">Funtok</text>
-            <text x="540" y="1110" font-family="sans-serif" font-size="24" font-weight="normal" fill="#a1a1aa" text-anchor="middle" letter-spacing="0.5">Save data, infinite happiness</text>
+            <text x="540" y="1110" font-family="sans-serif" font-size="24" font-weight="normal" fill="#a1a1aa" text-anchor="middle" letter-spacing="0.5">Infinite happiness and save data</text>
           </svg>
           SPLASH_SVG
 
@@ -330,6 +339,9 @@ jobs:
           import android.view.Window;
           import android.view.WindowManager;
           import androidx.activity.OnBackPressedCallback;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {{
@@ -361,8 +373,18 @@ jobs:
                   window.setStatusBarColor(Color.TRANSPARENT);
                   window.setNavigationBarColor(Color.TRANSPARENT);
 
+                  WindowCompat.setDecorFitsSystemWindows(window, false);
+                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+                  controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                  controller.hide(WindowInsetsCompat.Type.systemBars());
+                  controller.setAppearanceLightStatusBars(false);
+                  controller.setAppearanceLightNavigationBars(false);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {{
+                      WindowManager.LayoutParams params = window.getAttributes();
+                      params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      window.setAttributes(params);
+                  }}
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {{
-                      window.setDecorFitsSystemWindows(false);
                       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {{
                           window.setStatusBarContrastEnforced(false);
                           window.setNavigationBarContrastEnforced(false);
@@ -372,6 +394,9 @@ jobs:
                           View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                               | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                               | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                              | View.SYSTEM_UI_FLAG_FULLSCREEN
+                              | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                              | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                       );
                   }}
               }}
@@ -407,7 +432,7 @@ jobs:
                           m.group(2),
                           flags=re.DOTALL
                       ) +
-                      '\n        <item name="android:windowBackground">@drawable/splash</item>' +
+                      '\n        <item name="android:windowBackground">#000000</item>' +
                       '\n        <item name="android:colorBackground">#000000</item>' +
                       '\n        <item name="android:statusBarColor">@android:color/transparent</item>' +
                       '\n        <item name="android:navigationBarColor">@android:color/transparent</item>' +

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate, useHydrated } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Flame, Search, Camera, Rocket, Sparkle } from "lucide-react";
+import { Flame, Search, Camera, Rocket } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -16,6 +16,7 @@ import { Logo } from "@/components/funtok/Logo";
 import { BannerAd, HouseAdOverlay, useAdSetup } from "@/components/funtok/Ads";
 import { readSavedFeed, saveFeed } from "@/lib/offline-cache";
 import { useOnline } from "@/hooks/use-online";
+import { CometLoader } from "@/components/funtok/CometLoader";
 
 const TABS: { id: FeedTab; label: string }[] = [
   { id: "foryou", label: "For You" },
@@ -213,36 +214,10 @@ function FeedPanel({
     ? Math.max(0, entries.findIndex((entry) => entry.kind === "video" && entry.video.id === sharedVideo))
     : 0;
 
-  // Funtok Signature Buffering Indicator when loading feed
   if (feed.isLoading && !entries.length) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center bg-black">
-        <div className="relative flex h-14 w-14 items-center justify-center">
-          <div
-            className="absolute inset-0 rounded-full border-2 border-transparent border-t-[#A855F7] border-r-[#A855F7]/30"
-            style={{
-              animation: "funtok-orbit-cw 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite",
-              filter: "drop-shadow(0 0 8px #A855F7)",
-            }}
-          />
-          <div
-            className="absolute inset-1.5 rounded-full border-2 border-transparent border-b-[#FF2D55] border-l-[#FF2D55]/30"
-            style={{
-              animation: "funtok-orbit-ccw 0.9s cubic-bezier(0.5, 0, 0.5, 1) infinite",
-              filter: "drop-shadow(0 0 8px #FF2D55)",
-            }}
-          />
-          <div className="relative flex items-center justify-center">
-            <Sparkle
-              className="h-5 w-5 fill-[#FF2D55] text-[#A855F7]"
-              style={{
-                animation: "funtok-sparkle-pulse 1.4s ease-in-out infinite",
-                filter: "drop-shadow(0 0 6px #FF2D55)",
-              }}
-            />
-          </div>
-        </div>
-        <span className="mt-4 text-xs font-medium tracking-wide text-zinc-400">Loading videos...</span>
+      <div className="flex h-full w-full items-center justify-center bg-background">
+        <CometLoader />
       </div>
     );
   }

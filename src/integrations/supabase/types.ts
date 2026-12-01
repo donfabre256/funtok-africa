@@ -196,6 +196,132 @@ export type Database = {
         }
         Relationships: []
       }
+      fire_members: {
+        Row: {
+          heartbeat_at: string
+          role: string
+          room_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          heartbeat_at?: string
+          role: string
+          room_id: string
+          user_id: string
+        }
+        Update: {
+          heartbeat_at?: string
+          role?: string
+          room_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fire_members_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fire_reports: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          reporter_id: string
+          room_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          reason: string
+          reporter_id: string
+          room_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          reporter_id?: string
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fire_reports_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fire_signals: {
+        Row: {
+          created_at: string
+          id: number
+          payload: NonNullable<Json>
+          recipient_id: string
+          room_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: never
+          payload: NonNullable<Json>
+          recipient_id: string
+          room_id: string
+          sender_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          payload?: NonNullable<Json>
+          recipient_id?: string
+          room_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fire_signals_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      fire_votes: {
+        Row: {
+          room_id: string
+          side: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          room_id: string
+          side: string
+          user_id: string
+        }
+        Update: {
+          room_id?: string
+          side?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "fire_votes_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "live_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       follows: {
         Row: {
           created_at: string
@@ -698,7 +824,9 @@ export type Database = {
     Functions: {
       boost_video: { Args: { _video_id: string }; Returns: undefined }
       find_user_by_phone: { Args: { _phone: string }; Returns: string }
+      heartbeat_fire: { Args: { _room: string }; Returns: undefined }
       heartbeat_group_live: { Args: { _room: string }; Returns: undefined }
+      is_fire_member: { Args: { _room: string }; Returns: boolean }
       is_group_live_member: { Args: { _room: string }; Returns: boolean }
       is_member: { Args: { _cid: string }; Returns: boolean }
       join_group_live: { Args: { _room?: string }; Returns: string }
@@ -728,6 +856,7 @@ export type Database = {
         Returns: undefined
       }
       vote_live: { Args: { _room: string; _side: string }; Returns: undefined }
+      watch_fire: { Args: { _room: string }; Returns: undefined }
     }
     Enums: {
       [_ in never]: never

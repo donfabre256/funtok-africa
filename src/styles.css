@@ -101,6 +101,10 @@
   --gradient-brand: linear-gradient(135deg, oklch(0.68 0.2 295), oklch(0.645 0.236 14.5));
   --gradient-scrim: linear-gradient(to top, oklch(0 0 0 / 80%), oklch(0 0 0 / 0%) 45%);
   --shadow-glow: 0 0 24px oklch(0.645 0.236 14.5 / 45%);
+  --comet-glow-pink: oklch(0.645 0.236 14.5 / 60%);
+  --comet-glow-purple: oklch(0.68 0.2 295 / 60%);
+  --shadow-comet: drop-shadow(0 0 8px var(--comet-glow-pink)) drop-shadow(0 0 14px var(--comet-glow-purple));
+  --shadow-splash-text: 0 0 16px var(--comet-glow-pink), 0 0 28px var(--comet-glow-purple);
 }
 
 @layer base {
@@ -154,4 +158,21 @@
 @utility wall-purple { background-color: oklch(0.26 0.07 300); }
 @utility wall-ocean { background-color: oklch(0.28 0.06 240); }
 @utility wall-black { background-color: var(--background); }
-import { SplashScreen } from "@/components/funtok/SplashScreen";
+.comet-ribbon { animation: spin-slow 1s linear infinite; filter: var(--shadow-comet); }
+.comet-head { stop-color: var(--primary-foreground); }
+.comet-pink { stop-color: var(--primary); }
+.comet-purple { stop-color: var(--accent); }
+.splash-tagline { text-shadow: var(--shadow-splash-text); }
+.splash-word { display: inline-block; animation: splash-reveal 700ms ease-out both; }
+.splash-word:nth-child(2) { animation-delay: 100ms; }
+.splash-word:nth-child(3) { animation-delay: 200ms; }
+.splash-word:nth-child(4) { animation-delay: 300ms; }
+.splash-word:nth-child(5) { animation-delay: 400ms; }
+@keyframes splash-reveal { from { opacity: 0; transform: translateY(12px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+[data-sonner-toast][data-type="error"] { border-color: var(--primary); }
+[data-sonner-toast][data-type="error"] [data-icon] { color: var(--primary); }
+[data-sonner-toast][data-type="success"] [data-icon] { color: var(--online); }
+@media (prefers-reduced-motion: reduce) {
+  .comet-ribbon, .splash-word { animation: none; }
+  .splash-screen, .splash-screen * { transition: none; }
+}

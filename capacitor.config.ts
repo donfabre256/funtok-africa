@@ -6,6 +6,12 @@ const config: CapacitorConfig = {
   webDir: ".output/public",
   backgroundColor: "#000000",
   plugins: {
+    SystemBars: {
+      hidden: true,
+      style: "DARK",
+      insetsHandling: "css",
+      initialViewportFitValueHint: "cover",
+    },
     AdMob: {
       appId: "ca-app-pub-3877753844959715~4589245523",
     },

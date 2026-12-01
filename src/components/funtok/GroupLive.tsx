@@ -33,7 +33,7 @@ export function GroupLive({ id, me, onLeave }: { id: string; me: string; onLeave
     const send = async (recipient: string, payload: Signal) => {
       if (cancelled) return;
       const { error: failure } = await supabase.from("group_live_signals").insert({
-        room_id: id, sender_id: me, recipient_id: recipient, payload: JSON.parse(JSON.stringify(payload)) as Json,
+        room_id: id, sender_id: me, recipient_id: recipient, payload: JSON.parse(JSON.stringify(payload)) as Exclude<Json, null>,
       });
       if (failure && !cancelled) setError("Live connection interrupted. Leave and rejoin to retry.");
     };

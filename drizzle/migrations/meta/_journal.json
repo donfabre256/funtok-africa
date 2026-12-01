@@ -71,6 +71,13 @@
       "when": 1794045406854,
       "tag": "0009_video_sound_name",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796118609179,
+      "tag": "0010_fire_durable_signaling",
+      "breakpoints": true
     }
   ]
 }

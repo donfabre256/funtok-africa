@@ -3,6 +3,8 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/funtok/Logo";
+import { Button } from "@/components/ui/button";
+import { authFeedback } from "@/lib/auth-feedback";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -34,6 +36,7 @@ function AuthPage() {
   };
 
   const submit = async () => {
+    if (busy) return;
     const cleanEmail = email.trim();
     if (!cleanEmail || !password) {
       toast.error("Please enter your email and password");
@@ -53,18 +56,7 @@ function AuthPage() {
         });
 
         if (error) {
-          let friendly = error.message;
-          const lower = friendly.toLowerCase();
-          if (lower.includes("invalid login credentials") || lower.includes("invalid grant")) {
-            friendly = "Invalid login details. Please check your email and password.";
-          } else if (lower.includes("email not confirmed")) {
-            friendly = "Please check your inbox and verify your email before signing in.";
-          } else if (lower.includes("too many requests") || lower.includes("rate limit")) {
-            friendly = "Too many attempts. Please wait a moment and try again.";
-          } else if (lower.includes("failed to fetch") || lower.includes("network")) {
-            friendly = "Network error. Please check your internet connection.";
-          }
-          toast.error(friendly);
+          toast.error(authFeedback(error));
           return;
         }
 
@@ -80,12 +72,7 @@ function AuthPage() {
         });
 
         if (error) {
-          let friendly = error.message;
-          const lower = friendly.toLowerCase();
-          if (lower.includes("user already registered")) {
-            friendly = "This email is already registered. Please sign in instead.";
-          }
-          toast.error(friendly);
+          toast.error(authFeedback(error));
           return;
         }
 
@@ -98,26 +85,25 @@ function AuthPage() {
         }
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Authentication failed";
-      toast.error(msg);
+      toast.error(authFeedback({ message: err instanceof Error ? err.message : "Authentication failed" }));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-black px-6">
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6">
       <Logo />
-      <div className="w-full max-w-sm space-y-3">
-        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoCapitalize="none" autoCorrect="off" placeholder="Email address" className="w-full rounded-xl bg-secondary px-4 py-3 outline-none text-foreground placeholder:text-muted-foreground" />
-        <input value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="Password" className="w-full rounded-xl bg-secondary px-4 py-3 outline-none text-foreground placeholder:text-muted-foreground" />
-        <button disabled={busy} onClick={submit} className="w-full rounded-xl bg-primary py-3 font-semibold text-primary-foreground shadow-glow transition-opacity disabled:opacity-60">
+      <form onSubmit={(event) => { event.preventDefault(); void submit(); }} className="w-full max-w-sm space-y-3">
+        <input aria-label="Email address" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" placeholder="Email address" className="w-full rounded-lg bg-secondary px-4 py-3 outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground" />
+        <input aria-label="Password" disabled={busy} value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder="Password" className="w-full rounded-lg bg-secondary px-4 py-3 outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground" />
+        <Button type="submit" disabled={busy} className="h-12 w-full font-semibold shadow-glow">
           {busy ? "Please wait…" : mode === "in" ? "Sign in" : "Create account"}
-        </button>
-        <button onClick={() => setMode(mode === "in" ? "up" : "in")} className="w-full text-center text-sm text-muted-foreground hover:text-foreground py-2">
+        </Button>
+        <Button type="button" variant="ghost" disabled={busy} onClick={() => setMode(mode === "in" ? "up" : "in")} className="h-auto w-full whitespace-normal text-center text-sm text-muted-foreground py-2">
           {mode === "in" ? "New to Funtok? Create an account" : "Already have an account? Sign in"}
-        </button>
-      </div>
+        </Button>
+      </form>
     </div>
   );
 }

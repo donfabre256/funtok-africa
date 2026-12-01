@@ -17,3 +17,6 @@
 - Feed video gestures distinguish delayed single taps, double taps, and movement-cancelled long presses; downloads prepare a video Blob before a separate save click to preserve mobile user activation.
 - Chat presence uses caller-scoped expiring heartbeat timestamps while Chat Side is visible; the online/typing preference clears shared presence, and typing writes are throttled independently from presence.
 - Post edits use a browser canvas and Web Audio export before Bunny upload; completed uploads are retained for save retries, and successful posts invalidate feed queries.
+- Splash timing runs once after hydration; shared theme-token comet loading is used for feed and player so stage changes cannot restart launch timers.
+- APK packaging validates the repository and requires every published route/chunk; publish updates before packaging to avoid mixing server and client versions.
+- Fire WebRTC uses expiring database memberships and recipient-scoped durable signals; initialize media before negotiating so late joiners and spectators receive real streams securely.
