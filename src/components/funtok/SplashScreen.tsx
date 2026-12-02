@@ -2,18 +2,24 @@ import { useEffect, useState } from "react";
 import { Sparkle } from "lucide-react";
 
 export function SplashScreen() {
-  const [stage, setStage] = useState<"logo" | "text" | "tagline" | "fadeout" | "done">("logo");
+  // Synchronous check so tabs never show a single frame of the logo:
+  const [stage, setStage] = useState<"logo" | "text" | "tagline" | "fadeout" | "done">(() => {
+    if (typeof window !== "undefined") {
+      try {
+        if (sessionStorage.getItem("funtok_splash_seen") || localStorage.getItem("funtok_splash_seen")) {
+          return "done";
+        }
+      } catch {}
+    }
+    return "logo";
+  });
 
   useEffect(() => {
+    if (stage === "done") return;
     try {
-      if (window.sessionStorage?.getItem("funtok_splash_seen")) {
-        setStage("done");
-        return;
-      }
-      window.sessionStorage?.setItem("funtok_splash_seen", "1");
-    } catch {
-      // Ignore storage restrictions
-    }
+      sessionStorage.setItem("funtok_splash_seen", "1");
+      localStorage.setItem("funtok_splash_seen", "1");
+    } catch {}
 
     const t1 = setTimeout(() => setStage("text"), 250);
     const t2 = setTimeout(() => setStage("tagline"), 650);
@@ -26,7 +32,7 @@ export function SplashScreen() {
       clearTimeout(t3);
       clearTimeout(t4);
     };
-  }, []);
+  }, [stage]);
 
   if (stage === "done") return null;
 
@@ -42,13 +48,11 @@ export function SplashScreen() {
       }`}
     >
       <div className="flex flex-col items-center justify-center gap-4">
-        {/* Glowing Funtok Brand Emblem */}
         <div className="relative flex h-24 w-24 items-center justify-center rounded-[28px] bg-brand shadow-glow transition-transform duration-700 ease-out">
           <Sparkle className="h-12 w-12 fill-primary-foreground text-primary-foreground drop-shadow-md" />
           <span className="absolute -bottom-1 left-3 h-3 w-3 rotate-45 bg-accent" />
         </div>
 
-        {/* Funtok Title with Smooth Scale & Reveal */}
         <div className="overflow-hidden pt-1">
           <h1
             className={`font-display text-4xl font-extrabold text-foreground transition-all duration-700 ease-out ${
@@ -61,13 +65,14 @@ export function SplashScreen() {
           </h1>
         </div>
 
-        {/* Tagline with Smooth Slide & Subtle Glow */}
         <div className="min-h-12 text-center">
-          {showTagline && <p className="splash-tagline flex flex-wrap justify-center gap-x-1.5 text-sm font-semibold">
-            {"Infinite happiness and save data".split(" ").map((word, index) => (
-              <span key={word} className={`splash-word ${index < 2 ? "text-accent" : "text-primary"}`}>{word}</span>
-            ))}
-          </p>}
+          {showTagline && (
+            <p className="splash-tagline flex flex-wrap justify-center gap-x-1.5 text-sm font-semibold">
+              {"Infinite happiness and save data".split(" ").map((word, index) => (
+                <span key={word} className={`splash-word ${index < 2 ? "text-accent" : "text-primary"}`}>{word}</span>
+              ))}
+            </p>
+          )}
         </div>
       </div>
     </div>
