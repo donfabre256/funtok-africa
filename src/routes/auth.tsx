@@ -11,10 +11,6 @@ export const Route = createFileRoute("/auth")({
     meta: [
       { title: "Sign in — Funtok" },
       { name: "description", content: "Sign in to Funtok to post, like and chat." },
-      { property: "og:title", content: "Sign in — Funtok" },
-      { property: "og:description", content: "Sign in to Funtok to post, like and chat." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
@@ -26,14 +22,6 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-
-  const getSafeOrigin = () => {
-    if (typeof window === "undefined") return "https://funtok-africa.lovable.app";
-    if (window.location.origin.includes("localhost") || window.location.origin.startsWith("file:")) {
-      return "https://funtok-africa.lovable.app";
-    }
-    return window.location.origin;
-  };
 
   const submit = async () => {
     if (busy) return;
@@ -68,7 +56,6 @@ function AuthPage() {
         const { data, error } = await supabase.auth.signUp({
           email: cleanEmail,
           password,
-          options: { emailRedirectTo: `${getSafeOrigin()}/` },
         });
 
         if (error) {
@@ -77,11 +64,22 @@ function AuthPage() {
         }
 
         if (data?.session) {
-          toast.success("Account created! Welcome to Funtok.");
+          toast.success("Welcome to Funtok!");
           navigate({ to: "/" });
         } else {
-          toast.success("Account created! Check your email to confirm, then sign in.");
-          setMode("in");
+          // If Supabase created the user without an active session, auto-login with credentials
+          const login = await supabase.auth.signInWithPassword({
+            email: cleanEmail,
+            password,
+          });
+
+          if (login.data?.session) {
+            toast.success("Welcome to Funtok!");
+            navigate({ to: "/" });
+          } else {
+            toast.success("Account created! You can now sign in.");
+            setMode("in");
+          }
         }
       }
     } catch (err: unknown) {
@@ -94,7 +92,7 @@ function AuthPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-6 bg-background px-6">
       <Logo />
-      <form onSubmit={(event) => { event.preventDefault(); void submit(); }} className="w-full max-w-sm space-y-3">
+      <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="w-full max-w-sm space-y-3">
         <input aria-label="Email address" disabled={busy} value={email} onChange={(e) => setEmail(e.target.value)} type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" placeholder="Email address" className="w-full rounded-lg bg-secondary px-4 py-3 outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground" />
         <input aria-label="Password" disabled={busy} value={password} onChange={(e) => setPassword(e.target.value)} type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} placeholder="Password" className="w-full rounded-lg bg-secondary px-4 py-3 outline-none focus:ring-2 focus:ring-ring text-foreground placeholder:text-muted-foreground" />
         <Button type="submit" disabled={busy} className="h-12 w-full font-semibold shadow-glow">
