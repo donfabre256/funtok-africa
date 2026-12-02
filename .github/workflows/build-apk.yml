@@ -228,31 +228,10 @@ jobs:
             cp "${target_dir}/ic_launcher.png" "${target_dir}/ic_launcher_foreground.png"
           done
 
-          # 2. Splash screen (TikTok Lite style: black background, glowing logo, bold Funtok, tagline)
+          # 2. Pure black launch canvas so there is only ONE splash screen (the React glowing splash)
           cat << "SPLASH_SVG" > /tmp/funtok_splash.svg
           <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
-            <defs>
-              <linearGradient id="brandGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#a478ff" />
-                <stop offset="100%" stop-color="#fb2c5f" />
-              </linearGradient>
-            </defs>
             <rect width="1080" height="1920" fill="#000000" />
-            <g transform="translate(440, 780)">
-              <rect width="200" height="200" rx="50" fill="url(#brandGrad)" />
-              <g transform="translate(50, 50) scale(4.1666666667)">
-                <path
-                  d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594l1.051-5.558z"
-                  fill="#ffffff"
-                  stroke="#ffffff"
-                  stroke-width="1"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </g>
-            </g>
-            <text x="540" y="1050" font-family="sans-serif" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="middle" letter-spacing="1">Funtok</text>
-            <text x="540" y="1110" font-family="sans-serif" font-size="24" font-weight="normal" fill="#a1a1aa" text-anchor="middle" letter-spacing="0.5">Infinite happiness and save data</text>
           </svg>
           SPLASH_SVG
 
@@ -379,29 +358,30 @@ jobs:
                   window.setNavigationBarColor(Color.TRANSPARENT);
 
                   WindowCompat.setDecorFitsSystemWindows(window, false);
+                  window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS | WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATION);
+                  window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+                  window.setStatusBarColor(Color.TRANSPARENT);
+                  window.setNavigationBarColor(Color.TRANSPARENT);
+
                   WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
-                  controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                  controller.hide(WindowInsetsCompat.Type.systemBars());
+                  controller.show(WindowInsetsCompat.Type.systemBars());
                   controller.setAppearanceLightStatusBars(false);
                   controller.setAppearanceLightNavigationBars(false);
+
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {{
                       WindowManager.LayoutParams params = window.getAttributes();
                       params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
                       window.setAttributes(params);
                   }}
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {{
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {{
-                          window.setStatusBarContrastEnforced(false);
-                          window.setNavigationBarContrastEnforced(false);
-                      }}
-                  }} else {{
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {{
+                      window.setStatusBarContrastEnforced(false);
+                      window.setNavigationBarContrastEnforced(false);
+                  }}
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {{
                       window.getDecorView().setSystemUiVisibility(
                           View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                               | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                               | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                              | View.SYSTEM_UI_FLAG_FULLSCREEN
-                              | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                              | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
                       );
                   }}
               }}
@@ -439,7 +419,6 @@ jobs:
                       ) +
                       '\n        <item name="android:windowBackground">#000000</item>' +
                       '\n        <item name="android:colorBackground">#000000</item>' +
-                      '\n        <item name="android:windowFullscreen">true</item>' +
                       '\n        <item name="android:statusBarColor">@android:color/transparent</item>' +
                       '\n        <item name="android:navigationBarColor">@android:color/transparent</item>' +
                       '\n        <item name="android:windowTranslucentStatus">false</item>' +
