@@ -2,6 +2,13 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
+import { createNativeRpcFetch } from "@/lib/native-rpc";
+
+const nativeRpc = createMiddleware({ type: "function" }).client(async ({ next }) => {
+  const { Capacitor, CapacitorHttp } = await import("@capacitor/core");
+  if (!Capacitor.isNativePlatform()) return next();
+  return next({ fetch: createNativeRpcFetch(window.location.origin, (options) => CapacitorHttp.request(options)) });
+});
 
 const errorMiddleware = createMiddleware().server(async ({ next }) => {
   try {
@@ -26,6 +33,6 @@ const csrfMiddleware = createCsrfMiddleware({
 });
 
 export const startInstance = createStart(() => ({
-  functionMiddleware: [attachSupabaseAuth],
+  functionMiddleware: [attachSupabaseAuth, nativeRpc],
   requestMiddleware: [errorMiddleware, csrfMiddleware],
 }));

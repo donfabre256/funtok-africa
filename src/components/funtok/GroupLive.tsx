@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Camera, CameraOff, Mic, MicOff, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -126,7 +127,7 @@ export function GroupLive({ id, me, onLeave }: { id: string; me: string; onLeave
   }, [id, me]);
 
   return (
-    <div className="flex h-full flex-col gap-2 px-3 pb-3 pt-28">
+    <div className="flex h-full flex-col gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex items-center justify-between">
         <span className="flex items-center gap-2 text-sm font-semibold"><Users className="h-4 w-4 text-primary" /> Six-person Live · {members.length}/{GROUP_LIVE_CAPACITY}</span>
         <Button variant="ghost" size="icon" aria-label="Leave group live" onClick={onLeave}><X /></Button>
@@ -176,6 +177,6 @@ export function GroupLiveHub({ me }: { me: string | undefined }) {
   return <>
     <Button disabled={joining} className="mt-3 w-full" size="lg" onClick={() => void join()}><Users /> Six-person Live</Button>
     {rooms.map((room) => <div key={room.id} className="mt-2 flex items-center justify-between border-b border-border py-3 text-sm"><span>Group Live · {room.count}/6</span><Button size="sm" variant="secondary" disabled={joining || room.count >= GROUP_LIVE_CAPACITY} onClick={() => void join(room.id)}>{room.count >= GROUP_LIVE_CAPACITY ? "Full" : "Join"}</Button></div>)}
-    {active && me && <div className="absolute inset-0 z-10 bg-background"><GroupLive id={active} me={me} onLeave={() => setActive(null)} /></div>}
+    {active && me && createPortal(<div className="fixed inset-0 z-50 bg-background"><GroupLive id={active} me={me} onLeave={() => setActive(null)} /></div>, document.body)}
   </>;
 }

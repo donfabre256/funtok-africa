@@ -31,13 +31,18 @@ jobs:
           distribution: "zulu"
           java-version: "21"
 
-      - name: Install dependencies
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+
+      - name: Install locked dependencies
+        run: bun install --frozen-lockfile
 
       - name: Verify current app before packaging
         run: |
-          npm run test -- --maxWorkers=2
-          npm run build
+          bun run test --maxWorkers=2
+          bun run build
 
       # Package one complete published deployment; publish app updates before running this job.
       - name: Bundle all web assets and routes
@@ -423,17 +428,18 @@ jobs:
           for styles_path in Path("android/app/src/main/res").rglob("styles.xml"):
               content = styles_path.read_text(encoding="utf-8")
               content = re.sub(
-                  r'(<style\s+name="AppTheme(?:\.NoActionBar)?"[^>]*>)(.*?)(</style>)',
+                  r'(<style\s+name="AppTheme(?:\.NoActionBar(?:Launch)?)?"[^>]*>)(.*?)(</style>)',
                   lambda m: (
                       m.group(1) +
                       re.sub(
-                          r'\s*<item name="android:(?:windowBackground|colorBackground|windowTranslucentStatus|windowTranslucentNavigation|statusBarColor|navigationBarColor|windowLightStatusBar|windowLightNavigationBar)">.*?</item>',
+                          r'\s*<item name="android:(?:windowBackground|colorBackground|windowFullscreen|windowTranslucentStatus|windowTranslucentNavigation|statusBarColor|navigationBarColor|windowLightStatusBar|windowLightNavigationBar)">.*?</item>',
                           '',
                           m.group(2),
                           flags=re.DOTALL
                       ) +
                       '\n        <item name="android:windowBackground">#000000</item>' +
                       '\n        <item name="android:colorBackground">#000000</item>' +
+                      '\n        <item name="android:windowFullscreen">true</item>' +
                       '\n        <item name="android:statusBarColor">@android:color/transparent</item>' +
                       '\n        <item name="android:navigationBarColor">@android:color/transparent</item>' +
                       '\n        <item name="android:windowTranslucentStatus">false</item>' +

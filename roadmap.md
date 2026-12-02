@@ -1,6 +1,8 @@
 # Funtok roadmap
-- [ ] APK polish: restore broken player/CSS, animated splash, shared comet loading, themed auth feedback, and reliable fullscreen workflow
-- [ ] Fire: database-backed battle/random signaling, secure matching, remote video/audio and connection controls
+- [x] APK polish: restored player/CSS/chat, animated splash, shared 1-second comet with 60% glow, themed auth feedback, locked-dependency fullscreen workflow and native RPC transport; phone/desktop checks and 38 tests pass
+- [ ] Installed APK verification — requires publishing the updated app, running the Android build workflow and testing on a physical Android device; local SDK is unavailable
+- [x] Fire: durable private database signaling; two-account battles/random streams, spectator cameras, controls, Next, voting and outsider/duplicate-vote rejection verified
+- [ ] Fire across restrictive mobile networks — requires device/network checks; a TURN relay may be needed where direct peer connections are blocked
 - [x] Saved feeds per tab, bounded complete-video/poster caching and offline indicators; controlled MP4 offline playback/tab switching verified, 19 tests pass
 - [ ] Published offline reopening and real Bunny cache verification — requires publishing; Bunny MP4 access remains blocked, controlled file playback verified instead
 - [x] WhatsApp-style online, last-seen, and typing indicators; expiry tests and signed-in presence saving verified

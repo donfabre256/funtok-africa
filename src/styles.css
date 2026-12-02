@@ -169,9 +169,10 @@
 .splash-word:nth-child(4) { animation-delay: 300ms; }
 .splash-word:nth-child(5) { animation-delay: 400ms; }
 @keyframes splash-reveal { from { opacity: 0; transform: translateY(12px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
-[data-sonner-toast][data-type="error"] { border-color: var(--primary); }
-[data-sonner-toast][data-type="error"] [data-icon] { color: var(--primary); }
-[data-sonner-toast][data-type="success"] [data-icon] { color: var(--online); }
+.toaster [data-sonner-toast] { background-color: var(--card); color: var(--card-foreground); border-color: var(--border); box-shadow: var(--shadow-glow); }
+.toaster [data-sonner-toast][data-type="error"] { border-color: var(--primary); }
+.toaster [data-sonner-toast][data-type="error"] [data-icon] { color: var(--primary); }
+.toaster [data-sonner-toast][data-type="success"] [data-icon] { color: var(--online); }
 @media (prefers-reduced-motion: reduce) {
   .comet-ribbon, .splash-word { animation: none; }
   .splash-screen, .splash-screen * { transition: none; }

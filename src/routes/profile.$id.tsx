@@ -16,6 +16,10 @@ export const Route = createFileRoute("/profile/$id")({
     meta: [
       { title: "Creator profile — Funtok" },
       { name: "description", content: "Watch this creator's videos on Funtok." },
+      { property: "og:title", content: "Creator profile — Funtok" },
+      { property: "og:description", content: "Watch this creator's videos on Funtok." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Profile,
@@ -78,7 +82,7 @@ function Profile() {
 
   const shareProfile = () => {
     if (navigator.share) {
-      navigator.share({ title: p?.display_name || p?.username, url: window.location.href }).catch(() => {});
+      navigator.share({ title: p?.display_name || p?.username || "Funtok creator", url: window.location.href }).catch(() => {});
     } else {
       navigator.clipboard.writeText(window.location.href);
       toast.success("Profile link copied!");

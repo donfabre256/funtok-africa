@@ -20,3 +20,5 @@
 - Splash timing runs once after hydration; shared theme-token comet loading is used for feed and player so stage changes cannot restart launch timers.
 - APK packaging validates the repository and requires every published route/chunk; publish updates before packaging to avoid mixing server and client versions.
 - Fire WebRTC uses expiring database memberships and recipient-scoped durable signals; initialize media before negotiating so late joiners and spectators receive real streams securely.
+- Fullscreen live rooms render in a body portal so feed stacking contexts cannot place navigation above live controls.
+- Native server functions keep TanStack serialization and bearer authentication but use Capacitor HTTP to the published origin; bundled APKs have no local server-function runtime.

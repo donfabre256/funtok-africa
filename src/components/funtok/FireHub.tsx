@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { Flame, Shuffle, Swords, X, SkipForward, Mic, MicOff, Video, VideoOff, SwitchCamera, Flag, Volume2 } from "lucide-react";
 import { toast } from "sonner";
@@ -56,7 +57,7 @@ export function FireHub() {
     } catch { toast.error("This battle is unavailable. Try another battle."); }
     finally { setJoining(false); }
   };
-  if (session && user) return <LiveRoom key={session.id} id={session.id} me={user.id} viewer={session.viewer} onLeave={() => setSession(null)} onNext={() => { setSession(null); void join("random"); }} />;
+  if (session && user) return createPortal(<LiveRoom key={session.id} id={session.id} me={user.id} viewer={session.viewer} onLeave={() => setSession(null)} onNext={() => { setSession(null); void join("random"); }} />, document.body);
   return (
     <div className="scrollbar-none h-full overflow-y-auto px-4 pb-8 pt-32">
       <div className="mb-5 flex items-center gap-2"><Flame className="h-6 w-6 text-primary" /><h2 className="font-display text-2xl font-bold">Fire Live</h2></div>
