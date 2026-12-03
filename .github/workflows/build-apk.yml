@@ -183,6 +183,9 @@ jobs:
           print(f"Successfully packaged and verified all {downloaded} assets.")
           PYEOF_INNER
 
+      - name: Include WebView update page
+        run: cp public/update-webview.html .output/public/update-webview.html
+
       - name: Add Android platform
         run: |
           CAP_VERSION=$(node -p "require('@capacitor/core/package.json').version")
@@ -278,6 +281,24 @@ jobs:
           if app is None:
               raise SystemExit("AndroidManifest.xml has no application element")
           key = f"{{{ANDROID}}}name"
+          activity = next((a for a in app.findall("activity") if a.get(key) in (".MainActivity", "com.funtok.app.MainActivity")), None)
+          if activity is None:
+              raise SystemExit("AndroidManifest.xml has no Funtok MainActivity")
+          activity.set(f"{{{ANDROID}}}launchMode", "singleTask")
+          scheme_key = f"{{{ANDROID}}}scheme"
+          host_key = f"{{{ANDROID}}}host"
+          deep_link_exists = any(
+              data.get(scheme_key) == "com.funtok.app" and data.get(host_key) == "oauth-callback"
+              for intent_filter in activity.findall("intent-filter")
+              for data in intent_filter.findall("data")
+          )
+          if not deep_link_exists:
+              intent_filter = ET.SubElement(activity, "intent-filter")
+              ET.SubElement(intent_filter, "action", {key: "android.intent.action.VIEW"})
+              ET.SubElement(intent_filter, "category", {key: "android.intent.category.DEFAULT"})
+              ET.SubElement(intent_filter, "category", {key: "android.intent.category.BROWSABLE"})
+              ET.SubElement(intent_filter, "data", {scheme_key: "com.funtok.app", host_key: "oauth-callback"})
+
           admob = next((m for m in app.findall("meta-data") if m.get(key) == "com.google.android.gms.ads.APPLICATION_ID"), None)
           if admob is None:
               admob = ET.SubElement(app, "meta-data")

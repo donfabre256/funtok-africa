@@ -5,9 +5,15 @@ const config: CapacitorConfig = {
   appName: "Funtok",
   webDir: ".output/public",
   backgroundColor: "#000000",
+  server: {
+    errorPath: "update-webview.html",
+  },
+  android: {
+    minWebViewVersion: 111,
+  },
   plugins: {
     SystemBars: {
-      hidden: true,
+      hidden: false,
       style: "DARK",
       insetsHandling: "css",
       initialViewportFitValueHint: "cover",

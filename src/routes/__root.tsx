@@ -16,6 +16,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { registerOfflineWorker } from "@/lib/pwa";
+import { registerNativeOAuthListener } from "@/lib/native-oauth";
+import { toast } from "sonner";
 
 function NotFoundComponent() {
   return (
@@ -124,6 +126,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
 
   useEffect(() => {
     try {
@@ -132,6 +135,14 @@ function RootComponent() {
       // ignore startup failures in Android wrapper
     }
   }, []);
+
+  useEffect(() => registerNativeOAuthListener({
+    onSignedIn: () => {
+      toast.success("Welcome to Funtok!");
+      void router.navigate({ to: "/" });
+    },
+    onError: (message) => toast.error(message),
+  }), [router]);
 
   return (
     <QueryClientProvider client={queryClient}>

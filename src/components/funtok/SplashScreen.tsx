@@ -14,8 +14,13 @@ export function SplashScreen() {
     return "logo";
   });
 
+  const [hydrated, setHydrated] = useState(false);
+  const splashFinished = stage === "done";
+
+  useEffect(() => setHydrated(true), []);
+
   useEffect(() => {
-    if (stage === "done") return;
+    if (splashFinished) return;
     try {
       sessionStorage.setItem("funtok_splash_seen", "1");
       localStorage.setItem("funtok_splash_seen", "1");
@@ -32,9 +37,9 @@ export function SplashScreen() {
       clearTimeout(t3);
       clearTimeout(t4);
     };
-  }, [stage]);
+  }, [splashFinished]);
 
-  if (stage === "done") return null;
+  if (!hydrated || stage === "done") return null;
 
   const isFadingOut = stage === "fadeout";
   const showText = stage === "text" || stage === "tagline" || stage === "fadeout";

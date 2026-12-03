@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthCallbackRouteImport } from './routes/auth-callback'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as MarketRouteImport } from './routes/market'
+import { Route as NativeAuthCallbackRouteImport } from './routes/native-auth-callback'
 import { Route as UploadRouteImport } from './routes/upload'
 import { Route as ProfileIdRouteImport } from './routes/profile.$id'
 import { Route as VideoIdRouteImport } from './routes/video.$id'
@@ -27,6 +29,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth-callback',
+  path: '/auth-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ChatRoute = ChatRouteImport.update({
   id: '/chat',
   path: '/chat',
@@ -35,6 +42,11 @@ const ChatRoute = ChatRouteImport.update({
 const MarketRoute = MarketRouteImport.update({
   id: '/market',
   path: '/market',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NativeAuthCallbackRoute = NativeAuthCallbackRouteImport.update({
+  id: '/native-auth-callback',
+  path: '/native-auth-callback',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UploadRoute = UploadRouteImport.update({
@@ -56,8 +68,10 @@ const VideoIdRoute = VideoIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/auth-callback': typeof AuthCallbackRoute
   '/chat': typeof ChatRoute
   '/market': typeof MarketRoute
+  '/native-auth-callback': typeof NativeAuthCallbackRoute
   '/upload': typeof UploadRoute
   '/profile/$id': typeof ProfileIdRoute
   '/video/$id': typeof VideoIdRoute
@@ -65,8 +79,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/auth-callback': typeof AuthCallbackRoute
   '/chat': typeof ChatRoute
   '/market': typeof MarketRoute
+  '/native-auth-callback': typeof NativeAuthCallbackRoute
   '/upload': typeof UploadRoute
   '/profile/$id': typeof ProfileIdRoute
   '/video/$id': typeof VideoIdRoute
@@ -75,8 +91,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/auth-callback': typeof AuthCallbackRoute
   '/chat': typeof ChatRoute
   '/market': typeof MarketRoute
+  '/native-auth-callback': typeof NativeAuthCallbackRoute
   '/upload': typeof UploadRoute
   '/profile/$id': typeof ProfileIdRoute
   '/video/$id': typeof VideoIdRoute
@@ -86,8 +104,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/auth-callback'
     | '/chat'
     | '/market'
+    | '/native-auth-callback'
     | '/upload'
     | '/profile/$id'
     | '/video/$id'
@@ -95,8 +115,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/auth-callback'
     | '/chat'
     | '/market'
+    | '/native-auth-callback'
     | '/upload'
     | '/profile/$id'
     | '/video/$id'
@@ -104,8 +126,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/auth'
+    | '/auth-callback'
     | '/chat'
     | '/market'
+    | '/native-auth-callback'
     | '/upload'
     | '/profile/$id'
     | '/video/$id'
@@ -114,8 +138,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   ChatRoute: typeof ChatRoute
   MarketRoute: typeof MarketRoute
+  NativeAuthCallbackRoute: typeof NativeAuthCallbackRoute
   UploadRoute: typeof UploadRoute
   ProfileIdRoute: typeof ProfileIdRoute
   VideoIdRoute: typeof VideoIdRoute
@@ -137,6 +163,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth-callback': {
+      id: '/auth-callback'
+      path: '/auth-callback'
+      fullPath: '/auth-callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/chat': {
       id: '/chat'
       path: '/chat'
@@ -149,6 +182,13 @@ declare module '@tanstack/react-router' {
       path: '/market'
       fullPath: '/market'
       preLoaderRoute: typeof MarketRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/native-auth-callback': {
+      id: '/native-auth-callback'
+      path: '/native-auth-callback'
+      fullPath: '/native-auth-callback'
+      preLoaderRoute: typeof NativeAuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/upload': {
@@ -178,8 +218,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   ChatRoute: ChatRoute,
   MarketRoute: MarketRoute,
+  NativeAuthCallbackRoute: NativeAuthCallbackRoute,
   UploadRoute: UploadRoute,
   ProfileIdRoute: ProfileIdRoute,
   VideoIdRoute: VideoIdRoute,

@@ -1,6 +1,9 @@
 # Funtok roadmap
-- [x] APK polish: restored player/CSS/chat, animated splash, shared 1-second comet with 60% glow, themed auth feedback, locked-dependency fullscreen workflow and native RPC transport; phone/desktop checks and 38 tests pass
-- [ ] Installed APK verification — requires publishing the updated app, running the Android build workflow and testing on a physical Android device; local SDK is unavailable
+- [x] Added the old-WebView update page, Android version guard, and visible transparent system bars
+- [x] Fixed email confirmation/resend returns and native Google sign-in through the published callback and APK deep link
+- [x] Rechecked one-time glowing splash and shared 1-second comet with 60% glow; Fun/Chat navigation stays splash-free
+- [x] APK polish: restored player/CSS/chat, animated splash, shared 1-second comet with 60% glow, themed auth feedback, locked-dependency fullscreen workflow and native RPC transport; phone/desktop checks and 42 tests pass
+- [ ] Installed APK and real inbox verification — requires publishing the updated app, running the Android build workflow, testing on a physical Android device and opening the recipient's actual email; local SDK and mailbox access are unavailable
 - [x] Fire: durable private database signaling; two-account battles/random streams, spectator cameras, controls, Next, voting and outsider/duplicate-vote rejection verified
 - [ ] Fire across restrictive mobile networks — requires device/network checks; a TURN relay may be needed where direct peer connections are blocked
 - [x] Saved feeds per tab, bounded complete-video/poster caching and offline indicators; controlled MP4 offline playback/tab switching verified, 19 tests pass
