@@ -5,10 +5,7 @@ const config: CapacitorConfig = {
   appName: "Funtok",
   webDir: ".output/public",
   backgroundColor: "#000000",
-  server: {
-    errorPath: "update-webview.html",
-  },
-  android: {
+ android: {
     minWebViewVersion: 111,
   },
   plugins: {
