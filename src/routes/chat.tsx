@@ -14,7 +14,6 @@ import { Avatar } from "@/components/funtok/Avatar";
 import { BottomNav } from "@/components/funtok/BottomNav";
 import { SideToggle } from "@/components/funtok/SideToggle";
 import { Logo } from "@/components/funtok/Logo";
-import { BannerAd } from "@/components/funtok/Ads";
 import { ChatComposer, MediaContent } from "@/components/funtok/ChatComposer";
 import { VideoPlayer } from "@/components/funtok/VideoPlayer";
 import { ChatMainMenu, ThreadMenu, usePref, textSizeClass, wallpaperClass, playPing } from "@/components/funtok/ChatMenus";
@@ -109,7 +108,7 @@ function ChatSide() {
   return (
     <div className="flex h-[100dvh] flex-col bg-background" {...swipe}>
       <header className={`${other ? "hidden md:flex" : "flex"} items-center justify-between px-4 pt-3`}>
-        <Logo size="sm" />
+        {user ? <Link to="/profile/$id" params={{ id: user.id }} aria-label="My profile"><Avatar url={profile?.avatar_url} name={profile?.username} size={32} /></Link> : <Logo size="sm" />}
         <SideToggle active="chat" />
         <div className="flex items-center gap-1">
           <button aria-label="Search" onClick={() => setShowSearch((v) => !v)} className="rounded-full p-2 hover:bg-secondary"><Search className="h-5 w-5" /></button>
@@ -173,7 +172,7 @@ function ChatSide() {
           </section>
         </div>
       )}
-      {!other && <><BannerAd /><BottomNav /></>}
+      {!other && <BottomNav />}
     </div>
   );
 }

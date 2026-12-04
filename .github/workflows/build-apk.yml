@@ -231,10 +231,14 @@ jobs:
             cp "${target_dir}/ic_launcher.png" "${target_dir}/ic_launcher_foreground.png"
           done
 
-          # 2. Pure black launch canvas so there is only ONE splash screen (the React glowing splash)
+          # 2. Native launch logo hands off to the once-per-launch glowing opening
           cat << "SPLASH_SVG" > /tmp/funtok_splash.svg
           <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">
             <rect width="1080" height="1920" fill="#000000" />
+            <defs><linearGradient id="brand"><stop stop-color="#a478ff"/><stop offset="1" stop-color="#fb2c5f"/></linearGradient></defs>
+            <rect x="444" y="780" width="192" height="192" rx="56" fill="url(#brand)"/>
+            <path d="M540 812 L560 856 L604 876 L560 896 L540 940 L520 896 L476 876 L520 856 Z" fill="#ffffff"/>
+            <text x="540" y="1050" text-anchor="middle" font-family="sans-serif" font-size="72" font-weight="bold" fill="#ffffff">Funtok</text>
           </svg>
           SPLASH_SVG
 

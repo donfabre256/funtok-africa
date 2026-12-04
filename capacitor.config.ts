@@ -12,6 +12,16 @@ const config: CapacitorConfig = {
     minWebViewVersion: 111,
   },
   plugins: {
+    SplashScreen: {
+      launchAutoHide: false,
+      launchShowDuration: 3000,
+      backgroundColor: "#000000",
+      androidSplashResourceName: "splash",
+      androidScaleType: "CENTER_INSIDE",
+      showSpinner: false,
+      splashFullScreen: false,
+      splashImmersive: false,
+    },
     SystemBars: {
       hidden: false,
       style: "DARK",

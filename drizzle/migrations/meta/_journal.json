@@ -78,6 +78,13 @@
       "when": 1796118609179,
       "tag": "0010_fire_durable_signaling",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796377537411,
+      "tag": "0011_profile_photo_access",
+      "breakpoints": true
     }
   ]
 }

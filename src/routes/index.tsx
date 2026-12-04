@@ -13,7 +13,7 @@ import { FireHub } from "@/components/funtok/FireHub";
 import { BottomNav } from "@/components/funtok/BottomNav";
 import { SideToggle } from "@/components/funtok/SideToggle";
 import { Logo } from "@/components/funtok/Logo";
-import { BannerAd, HouseAdOverlay, useAdSetup } from "@/components/funtok/Ads";
+import { HouseAdOverlay, useAdSetup } from "@/components/funtok/Ads";
 import { readSavedFeed, saveFeed } from "@/lib/offline-cache";
 import { useOnline } from "@/hooks/use-online";
 import { CometLoader } from "@/components/funtok/CometLoader";
@@ -156,7 +156,6 @@ function FunSide() {
           )}
         </header>
       </div>
-      <BannerAd />
       <BottomNav />
       {rewarding && (
         <HouseAdOverlay

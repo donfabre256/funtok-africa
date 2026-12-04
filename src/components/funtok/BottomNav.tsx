@@ -1,9 +1,10 @@
+import { Avatar } from "./Avatar";
 import { Link } from "@tanstack/react-router";
 import { Clapperboard, MessageCircle, Plus, User, Store } from "lucide-react";
 import { useAuth, useConversations } from "@/hooks/use-auth";
 
 export function BottomNav() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { unread } = useConversations(user?.id);
   const item = "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium";
   const active = { className: "text-foreground" };
@@ -34,7 +35,7 @@ export function BottomNav() {
       </Link>
       {user ? (
         <Link to="/profile/$id" params={{ id: user.id }} activeProps={active} inactiveProps={inactive} className={item}>
-          <User className="h-6 w-6" /> Profile
+          <Avatar url={profile?.avatar_url} name={profile?.username} size={24} /> Profile
         </Link>
       ) : (
         <Link to="/auth" activeProps={active} inactiveProps={inactive} className={item}>

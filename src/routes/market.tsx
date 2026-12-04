@@ -1,3 +1,4 @@
+import { useRewardGate } from "@/components/funtok/RewardGate";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -158,6 +159,8 @@ function Detail({ l, me, onClose }: { l: Listing; me: string | undefined; onClos
 }
 
 function SellForm({ userId, onClose }: { userId: string; onClose: () => void }) {
+  const reward = useRewardGate();
+  const [rewarded, setRewarded] = useState(false);
   const qc = useQueryClient();
   const [f, setF] = useState({ title: "", description: "", price: "", currency: "UGX", category: "Other", condition: "New", location: "Kampala", phone: "", delivery: false });
   const [images, setImages] = useState<File[]>([]);
@@ -166,11 +169,17 @@ function SellForm({ userId, onClose }: { userId: string; onClose: () => void }) 
   const set = (k: keyof typeof f, v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
 
   const submit = async () => {
+    if (busy) return;
     const price = Number(f.price);
     if (f.title.trim().length < 2) { toast.error("Add a product name."); return; }
     if (!f.price || !(price >= 0)) { toast.error("Add a valid price."); return; }
     if (!images.length && !video) { toast.error("Add at least one photo or a video."); return; }
     try {
+      setBusy("Preparing…");
+      if (!rewarded) {
+        if (!(await reward.request("Post to Market"))) { setBusy(""); return; }
+        setRewarded(true);
+      }
       setBusy("Uploading photos…");
       const paths: string[] = [];
       for (const img of images) {
@@ -209,6 +218,7 @@ function SellForm({ userId, onClose }: { userId: string; onClose: () => void }) 
   const input = "w-full rounded-xl bg-muted px-3 py-2.5 text-sm outline-none";
   return (
     <div role="dialog" aria-label="Sell a product" className="fixed inset-0 z-50 overflow-y-auto bg-background">
+      {reward.dialog}
       <div className="mx-auto max-w-md space-y-3 p-4 pb-8">
         <div className="flex items-center justify-between"><h2 className="font-display text-xl font-bold">Sell a product</h2>
           <Button variant="ghost" size="icon" aria-label="Close" disabled={!!busy} onClick={onClose}><X /></Button></div>

@@ -2,42 +2,30 @@ import { useEffect, useState } from "react";
 import { Sparkle } from "lucide-react";
 
 export function SplashScreen() {
-  // Synchronous check so tabs never show a single frame of the logo:
-  const [stage, setStage] = useState<"logo" | "text" | "tagline" | "fadeout" | "done">(() => {
-    if (typeof window !== "undefined") {
-      try {
-        if (sessionStorage.getItem("funtok_splash_seen") || localStorage.getItem("funtok_splash_seen")) {
-          return "done";
-        }
-      } catch {}
-    }
-    return "logo";
-  });
-
+  const [stage, setStage] = useState<"logo" | "text" | "tagline" | "fadeout" | "done">("done");
   const [hydrated, setHydrated] = useState(false);
-  const splashFinished = stage === "done";
-
-  useEffect(() => setHydrated(true), []);
-
   useEffect(() => {
-    if (splashFinished) return;
+    setHydrated(true);
+    // Native launch hands off after the first React frame; navigation never repeats it.
+    void import("@capacitor/core").then(async ({ Capacitor }) => {
+      if (Capacitor.isNativePlatform()) {
+        const { SplashScreen: NativeSplash } = await import("@capacitor/splash-screen");
+        requestAnimationFrame(() => { void NativeSplash.hide(); });
+      }
+    }).catch(() => undefined);
     try {
+      if (sessionStorage.getItem("funtok_splash_seen")) return;
       sessionStorage.setItem("funtok_splash_seen", "1");
-      localStorage.setItem("funtok_splash_seen", "1");
     } catch {}
-
-    const t1 = setTimeout(() => setStage("text"), 250);
-    const t2 = setTimeout(() => setStage("tagline"), 650);
-    const t3 = setTimeout(() => setStage("fadeout"), 2200);
-    const t4 = setTimeout(() => setStage("done"), 2700);
-
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      clearTimeout(t3);
-      clearTimeout(t4);
-    };
-  }, [splashFinished]);
+    setStage("logo");
+    const timers = [
+      setTimeout(() => setStage("text"), 250),
+      setTimeout(() => setStage("tagline"), 650),
+      setTimeout(() => setStage("fadeout"), 2200),
+      setTimeout(() => setStage("done"), 2700),
+    ];
+    return () => timers.forEach(clearTimeout);
+  }, []);
 
   if (!hydrated || stage === "done") return null;
 

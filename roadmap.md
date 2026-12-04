@@ -28,3 +28,6 @@
 
 - [x] Next-video buffering, poster layer, retained tabs, shared HLS loading; tab retention verified
 - [ ] Real Bunny playback and camera-post verification — existing playlists and thumbnails return HTTP 403; Bunny CDN access must be restored
+
+- [x] Native logo launch handoff configured; profile photo upload/reload and Chat photo verified; banners only on profile/sign-in; live/market ad consent and web market posting verified; 47 tests pass
+- [ ] Production rewarded ads and native launch/device verification — need a real rewarded ad unit ID, publishing and a rebuilt APK on Android; Google test ads remain enabled

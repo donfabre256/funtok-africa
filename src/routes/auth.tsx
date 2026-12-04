@@ -1,3 +1,4 @@
+import { BannerAd } from "@/components/funtok/Ads";
 import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Capacitor } from "@capacitor/core";
@@ -205,6 +206,7 @@ function AuthPage() {
           </Button>
         </form>
       </div>
+      <div className="w-full max-w-sm"><BannerAd /></div>
     </main>
   );
 }

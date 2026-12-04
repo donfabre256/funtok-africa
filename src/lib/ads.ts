@@ -26,8 +26,8 @@ let initialized = false;
 export async function initAds() {
   const m = await native();
   if (!m || initialized) return;
-  initialized = true;
   await m.AdMob.initialize({ initializeForTesting: ADMOB.testing });
+  initialized = true;
 }
 
 export async function isNativeAds() { return (await native()) !== null; }
@@ -55,7 +55,8 @@ export async function showNativeInterstitial() {
 export async function showNativeRewarded(): Promise<boolean | null> {
   const m = await native();
   if (!m) return null;
+  await initAds();
   await m.AdMob.prepareRewardVideoAd({ adId: ADMOB.rewarded, isTesting: ADMOB.testing });
   const reward = await m.AdMob.showRewardVideoAd();
-  return !!reward;
+  return reward.amount > 0;
 }

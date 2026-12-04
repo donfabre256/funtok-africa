@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useFollow } from "@/hooks/use-follow";
 import { UserPlus, UserCheck, Camera, Edit3, MessageCircle, Share2, Sparkles, ShoppingBag, Video as VideoIcon, CheckCircle2 } from "lucide-react";
+import { BannerAd } from "@/components/funtok/Ads";
+import { CometLoader } from "@/components/funtok/CometLoader";
+import { uploadProfilePhoto } from "@/lib/profile-photo";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/profile/$id")({
@@ -37,11 +40,16 @@ function Profile() {
   const [editing, setEditing] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [bioText, setBioText] = useState("");
+  const [photo, setPhoto] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const { data: p } = useQuery({
+  const { data: p, isPending, error: profileError, refetch } = useQuery({
     queryKey: ["profile", id],
-    queryFn: async () => (await supabase.from("profiles").select("*").eq("id", id).maybeSingle()).data,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle();
+      if (error) throw error;
+      return data;
+    },
   });
 
   const { data: vids } = useQuery({
@@ -57,6 +65,7 @@ function Profile() {
   const openEditor = () => {
     setDisplayName(p?.display_name || p?.username || "");
     setBioText(p?.bio || "");
+    setPhoto(null);
     setEditing(true);
   };
 
@@ -64,7 +73,9 @@ function Profile() {
     if (!user) return;
     setSaving(true);
     try {
+      const avatar = photo ? await uploadProfilePhoto(user.id, photo) : null;
       const { error } = await supabase.from("profiles").update({
+        ...(avatar ? { avatar_url: avatar } : {}),
         display_name: displayName.trim().slice(0, 50) || null,
         bio: bioText.trim().slice(0, 160) || null,
       }).eq("id", user.id);
@@ -72,7 +83,8 @@ function Profile() {
       if (error) throw error;
       toast.success("Profile updated!");
       setEditing(false);
-      qc.invalidateQueries({ queryKey: ["profile", id] });
+      await qc.invalidateQueries({ queryKey: ["profile", id] });
+      await qc.invalidateQueries({ queryKey: ["feed"] });
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : "Failed to save profile");
     } finally {
@@ -89,6 +101,8 @@ function Profile() {
     }
   };
 
+  if (isPending) return <div className="flex min-h-[100dvh] items-center justify-center"><CometLoader label="Loading profile" /></div>;
+  if (profileError || !p) return <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4"><p>{profileError ? "Couldn't load this profile." : "Profile not found."}</p><Button onClick={() => void refetch()}>Try again</Button><Button asChild variant="secondary"><Link to="/">Back to Fun</Link></Button><BottomNav /></div>;
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background pb-20 text-foreground">
       {/* Cover Banner */}
@@ -109,9 +123,9 @@ function Profile() {
               <Avatar url={p?.avatar_url} name={p?.username} size={96} />
             </div>
             {ownProfile && (
-              <button onClick={openEditor} className="absolute bottom-1 right-1 rounded-full bg-primary p-2 text-primary-foreground shadow-md">
+              <Button size="icon" aria-label="Change profile picture" onClick={openEditor} className="absolute bottom-1 right-1 rounded-full shadow-md">
                 <Camera className="h-4 w-4" />
-              </button>
+              </Button>
             )}
           </div>
 
@@ -126,7 +140,7 @@ function Profile() {
                   {follow.following ? <UserCheck className="mr-1 h-4 w-4" /> : <UserPlus className="mr-1 h-4 w-4" />}
                   {follow.following ? "Following" : "Follow"}
                 </Button>
-                <Button onClick={() => navigate({ to: "/chat", search: { other: id } as any })} size="sm" variant="secondary" className="rounded-full px-3">
+                <Button onClick={() => navigate({ to: "/chat", search: { user: id } })} size="sm" variant="secondary" className="rounded-full px-3">
                   <MessageCircle className="h-4 w-4" />
                 </Button>
               </>
@@ -200,6 +214,9 @@ function Profile() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
           <div className="w-full max-w-sm rounded-2xl bg-card p-5 space-y-3">
             <h3 className="font-bold text-lg">Edit Profile</h3>
+            <label className="block text-sm">Profile picture
+              <input aria-label="Profile picture" type="file" accept="image/jpeg,image/png,image/webp" disabled={saving} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} className="mt-2 block w-full text-xs" />
+            </label>
             <div>
               <label className="text-xs text-muted-foreground">Display Name</label>
               <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your visible name" className="w-full mt-1 rounded-lg bg-secondary px-3 py-2 text-sm outline-none focus:ring-1 focus:ring-primary" />
@@ -216,6 +233,7 @@ function Profile() {
         </div>
       )}
 
+      <BannerAd />
       <BottomNav />
     </div>
   );

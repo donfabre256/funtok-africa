@@ -1,3 +1,4 @@
+import { useRewardGate } from "@/components/funtok/RewardGate";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, CameraOff, Mic, MicOff, Users, X } from "lucide-react";
@@ -152,6 +153,7 @@ export function GroupLive({ id, me, onLeave }: { id: string; me: string; onLeave
 }
 
 export function GroupLiveHub({ me }: { me: string | undefined }) {
+  const reward = useRewardGate();
   const [active, setActive] = useState<string | null>(null);
   const [rooms, setRooms] = useState<{ id: string; count: number }[]>([]);
   const [joining, setJoining] = useState(false);
@@ -168,13 +170,16 @@ export function GroupLiveHub({ me }: { me: string | undefined }) {
   }, [me]);
   const join = async (id?: string) => {
     if (!me) { toast("Sign in to go live"); return; }
+    if (joining) return;
     setJoining(true);
+    if (!(await reward.request("Group live"))) { setJoining(false); return; }
     const { data, error } = await supabase.rpc("join_group_live", id ? { _room: id } : {});
     setJoining(false);
     if (error || !data) { toast.error(error?.message ?? "Could not join live"); return; }
     setActive(data);
   };
   return <>
+    {reward.dialog}
     <Button disabled={joining} className="mt-3 w-full" size="lg" onClick={() => void join()}><Users /> Six-person Live</Button>
     {rooms.map((room) => <div key={room.id} className="mt-2 flex items-center justify-between border-b border-border py-3 text-sm"><span>Group Live · {room.count}/6</span><Button size="sm" variant="secondary" disabled={joining || room.count >= GROUP_LIVE_CAPACITY} onClick={() => void join(room.id)}>{room.count >= GROUP_LIVE_CAPACITY ? "Full" : "Join"}</Button></div>)}
     {active && me && createPortal(<div className="fixed inset-0 z-50 bg-background"><GroupLive id={active} me={me} onLeave={() => setActive(null)} /></div>, document.body)}

@@ -1,3 +1,4 @@
+import { useRewardGate } from "@/components/funtok/RewardGate";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
@@ -16,6 +17,7 @@ type Room = Tables<"live_rooms">;
 type Mini = { id: string; username: string; avatar_url: string | null };
 
 export function FireHub() {
+  const reward = useRewardGate();
   const { user } = useAuth();
   const [session, setSession] = useState<{ id: string; viewer: boolean } | null>(null);
   const [joining, setJoining] = useState(false);
@@ -41,6 +43,7 @@ export function FireHub() {
     if (joining) return;
     setJoining(true);
     try {
+      if (!(await reward.request("Go live"))) return;
       const { data, error } = await supabase.rpc("join_live", { _mode: mode });
       if (error || !data) throw error ?? new Error("Couldn't join live");
       setSession({ id: data, viewer: false });
@@ -51,6 +54,7 @@ export function FireHub() {
     if (!user) { toast("Sign in to watch live"); return; }
     setJoining(true);
     try {
+      if (!(await reward.request("Watch live"))) return;
       const { error } = await supabase.rpc("watch_fire", { _room: id });
       if (error) throw error;
       setSession({ id, viewer: true });
@@ -60,6 +64,7 @@ export function FireHub() {
   if (session && user) return createPortal(<LiveRoom key={session.id} id={session.id} me={user.id} viewer={session.viewer} onLeave={() => setSession(null)} onNext={() => { setSession(null); void join("random"); }} />, document.body);
   return (
     <div className="scrollbar-none h-full overflow-y-auto px-4 pb-8 pt-32">
+      {reward.dialog}
       <div className="mb-5 flex items-center gap-2"><Flame className="h-6 w-6 text-primary" /><h2 className="font-display text-2xl font-bold">Fire Live</h2></div>
       <div className="grid grid-cols-2 gap-3">
         <Button disabled={joining} onClick={() => void join("battle")} className="h-auto min-h-32 flex-col items-start whitespace-normal bg-brand p-4 text-left shadow-glow"><Swords /><span className="font-display text-lg font-bold">1v1 Battle</span><span className="text-xs">3-minute battle</span></Button>

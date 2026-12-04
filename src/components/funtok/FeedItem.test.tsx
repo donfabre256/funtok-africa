@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { FeedVideo } from "@/lib/feed";
 import { FeedItem } from "./FeedItem";
@@ -26,7 +27,7 @@ describe("Feed double-tap likes", () => {
   });
   it("likes once on double-tap without unliking on another double-tap or toggling mute", async () => {
     const video = { id: "video", user_id: "creator", bunny_video_id: "bunny", likes_count: 4, comments_count: 0, shares_count: 0, caption: "", profiles: { username: "creator" } } as FeedVideo;
-    const { container } = render(<FeedItem video={video} active muted onToggleMute={mocks.mute} />);
+    const { container } = render(<QueryClientProvider client={new QueryClient()}><FeedItem video={video} active muted onToggleMute={mocks.mute} /></QueryClientProvider>);
     await act(async () => {});
     const player = container.querySelector("video");
     if (!player) throw new Error("Missing player");
