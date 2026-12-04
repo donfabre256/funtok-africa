@@ -24,5 +24,6 @@
 - Native server functions keep TanStack serialization and bearer authentication but use Capacitor HTTP to the published origin; bundled APKs have no local server-function runtime.
 
 - Private avatar paths resolve to short-lived signed URLs through the shared Avatar, so feed and chat use one photo source.
+- Profile and Chat camera buttons use the shared direct photo picker and invalidate account/feed queries after saving, keeping both sides synchronized.
 - Live entry and market posts share an explicit rewarded-ad gate; cancellation never executes the action and web bypass never simulates an ad.
 - Native launch hides after the first hydrated frame and hands off to the session-scoped glowing splash, preventing duplicate tab openings.

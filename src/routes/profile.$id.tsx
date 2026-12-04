@@ -8,7 +8,8 @@ import { BottomNav } from "@/components/funtok/BottomNav";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { useFollow } from "@/hooks/use-follow";
-import { UserPlus, UserCheck, Camera, Edit3, MessageCircle, Share2, Sparkles, ShoppingBag, Video as VideoIcon, CheckCircle2 } from "lucide-react";
+import { UserPlus, UserCheck, Edit3, MessageCircle, Share2, Sparkles, ShoppingBag, Video as VideoIcon, CheckCircle2 } from "lucide-react";
+import { ProfilePhotoButton } from "@/components/funtok/ProfilePhotoButton";
 import { BannerAd } from "@/components/funtok/Ads";
 import { CometLoader } from "@/components/funtok/CometLoader";
 import { uploadProfilePhoto } from "@/lib/profile-photo";
@@ -122,11 +123,7 @@ function Profile() {
             <div className="rounded-full ring-4 ring-background">
               <Avatar url={p?.avatar_url} name={p?.username} size={96} />
             </div>
-            {ownProfile && (
-              <Button size="icon" aria-label="Change profile picture" onClick={openEditor} className="absolute bottom-1 right-1 rounded-full shadow-md">
-                <Camera className="h-4 w-4" />
-              </Button>
-            )}
+            {ownProfile && user && <ProfilePhotoButton userId={user.id} />}
           </div>
 
           <div className="mb-2 flex gap-2">

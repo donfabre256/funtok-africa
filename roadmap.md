@@ -31,3 +31,6 @@
 
 - [x] Native logo launch handoff configured; profile photo upload/reload and Chat photo verified; banners only on profile/sign-in; live/market ad consent and web market posting verified; 47 tests pass
 - [ ] Production rewarded ads and native launch/device verification — need a real rewarded ad unit ID, publishing and a rebuilt APK on Android; Google test ads remain enabled
+
+- [x] Direct camera-icon photo pickers on Fun profile and Chat; both uploads save immediately, persist after reload and show the same account photo; signed-in phone checks pass
+- [ ] Remove published Lovable badge — platform refused; requires editor access on Pro or higher
