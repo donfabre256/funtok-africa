@@ -1,4 +1,8 @@
 # Funtok roadmap
+- [x] Keep chat history offline and persist an account-scoped message outbox; offline history, pending send and receipt by a second account after reconnection verified
+- [x] Separate Chat/Fun profile photos and settings; different uploaded photos persisted and verified, Fun post defaults wired to editor
+- [ ] Final verification of Fun defaults, avatar viewers, and long-press actions — implemented; message options verified, remaining screen checks stopped when workspace credits ran out
+- [ ] Published Chat offline cold reopening — public Chat shell caching added; requires publishing and installed-app verification
 - [x] Refreshed Chat with status-ring profile/chat shortcuts (not story publishing), category filters, compact rows, pink unread/typing accents, reliable avatars and a floating new-chat button; signed-in phone/desktop checks and 10 targeted tests pass
 - [x] Added the old-WebView update page, Android version guard, and visible transparent system bars
 - [x] Fixed email confirmation/resend returns and native Google sign-in through the published callback and APK deep link

@@ -9,19 +9,24 @@ import { Switch } from "@/components/ui/switch";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyPhone, listContacts, saveMyPhone, type Contact } from "@/lib/chat";
 import { Avatar } from "./Avatar";
+import { ProfilePhotoButton } from "./ProfilePhotoButton";
+import { useAuth } from "@/hooks/use-auth";
+import { Button } from "@/components/ui/button";
 
 // Local chat preferences (per device, like WhatsApp settings)
 export function usePref<T>(key: string, initial: T): [T, (v: T) => void] {
-  const [v, setV] = useState<T>(initial);
+  const { user } = useAuth();
+  const storageKey = `funtok:chat:${user?.id ?? "signed-out"}:pref:${key}`;
+  const [state, setState] = useState<{ key: string; value: T }>({ key: storageKey, value: initial });
   useEffect(() => {
-    const raw = localStorage.getItem(`funtok:${key}`);
-    if (raw !== null) setV(JSON.parse(raw) as T);
-    const on = (e: Event) => { if ((e as CustomEvent).detail === key) { const r = localStorage.getItem(`funtok:${key}`); if (r !== null) setV(JSON.parse(r) as T); } };
+    const load = () => { try { const raw = localStorage.getItem(storageKey); setState({ key: storageKey, value: raw === null ? initial : JSON.parse(raw) as T }); } catch { setState({ key: storageKey, value: initial }); } };
+    load();
+    const on = (e: Event) => { if ((e as CustomEvent).detail === storageKey) load(); };
     window.addEventListener("funtok-pref", on);
     return () => window.removeEventListener("funtok-pref", on);
-  }, [key]);
-  const set = (nv: T) => { localStorage.setItem(`funtok:${key}`, JSON.stringify(nv)); setV(nv); window.dispatchEvent(new CustomEvent("funtok-pref", { detail: key })); };
-  return [v, set];
+  }, [storageKey]);
+  const set = (nv: T) => { localStorage.setItem(storageKey, JSON.stringify(nv)); setState({ key: storageKey, value: nv }); window.dispatchEvent(new CustomEvent("funtok-pref", { detail: storageKey })); };
+  return [state.key === storageKey ? state.value : initial, set];
 }
 
 export const WALLPAPERS = [
@@ -116,6 +121,7 @@ function Row({ icon, title, sub, right, onClick }: { icon: React.ReactNode; titl
 }
 
 function SettingsSheet({ me, open, onOpenChange }: { me: string; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const { profile } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -141,14 +147,14 @@ function SettingsSheet({ me, open, onOpenChange }: { me: string; open: boolean; 
 
   useEffect(() => {
     if (!open) return;
-    supabase.from("profiles").select("display_name,bio,avatar_url").eq("id", me).maybeSingle().then(({ data }) => {
-      setName(data?.display_name ?? ""); setBio(data?.bio ?? ""); setAvatar(data?.avatar_url ?? null);
+    supabase.from("profiles").select("chat_display_name,chat_bio,chat_avatar_url").eq("id", me).maybeSingle().then(({ data }) => {
+      setName(data?.chat_display_name ?? profile?.chat_display_name ?? ""); setBio(data?.chat_bio ?? profile?.chat_bio ?? ""); setAvatar(data?.chat_avatar_url ?? profile?.chat_avatar_url ?? null);
     });
     getMyPhone(me).then((p) => setPhone(p ?? ""));
   }, [open, me]);
 
   const saveProfile = async () => {
-    const { error } = await supabase.from("profiles").update({ display_name: name.trim().slice(0, 50) || null, bio: bio.slice(0, 140) }).eq("id", me);
+    const { error } = await supabase.from("profiles").update({ chat_display_name: name.trim().slice(0, 50) || null, chat_bio: bio.slice(0, 140) }).eq("id", me);
     if (error) toast.error(error.message); else { toast.success("Profile updated"); qc.invalidateQueries({ queryKey: ["profile"] }); }
   };
   const savePhone = async () => { try { await saveMyPhone(me, phone); toast.success("Number updated"); } catch (e) { toast.error((e as Error).message); } };
@@ -160,15 +166,15 @@ function SettingsSheet({ me, open, onOpenChange }: { me: string; open: boolean; 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full overflow-y-auto border-border bg-background sm:max-w-md">
-        <SheetHeader><SheetTitle>Settings</SheetTitle></SheetHeader>
+        <SheetHeader><SheetTitle>Chat settings</SheetTitle></SheetHeader>
         <div className="mt-4 flex items-center gap-4">
-          <Avatar url={avatar} name={name} size={64} />
+          <div className="relative h-16 w-16"><Avatar url={profile?.chat_avatar_url ?? avatar} name={name} size={64} viewable /><ProfilePhotoButton userId={me} side="chat" /></div>
           <div className="flex-1 space-y-2">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" className="w-full rounded-lg bg-secondary px-3 py-2 text-sm outline-none" />
             <input value={bio} onChange={(e) => setBio(e.target.value)} placeholder="About (e.g. Hey there! I'm on Funtok)" className="w-full rounded-lg bg-secondary px-3 py-2 text-sm outline-none" />
           </div>
         </div>
-        <button onClick={saveProfile} className="mt-2 w-full rounded-lg bg-primary py-2 text-sm font-semibold text-primary-foreground">Save profile</button>
+        <Button onClick={saveProfile} className="mt-2 w-full">Save Chat profile</Button>
 
         <p className="mt-6 text-xs font-semibold uppercase text-primary">Account</p>
         <Row icon={<Phone className="h-5 w-5" />} title="Phone number" sub="Friends add you with this number" />

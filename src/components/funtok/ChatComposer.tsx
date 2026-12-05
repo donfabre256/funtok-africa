@@ -37,9 +37,11 @@ export function ChatComposer({ cid, me, onSend, onType }: { cid: string; me: str
 
   const sendText = async () => {
     const t = text.trim(); if (!t) return;
-    setText(""); setPanel("none");
-    onType("");
-    await onSend({ text: t.slice(0, 2000) });
+    if (busy) return;
+    setBusy(true);
+    try { await onSend({ text: t.slice(0, 2000) }); setText(""); setPanel("none"); onType(""); }
+    catch { toast.error("Couldn't save your message on this phone. Free some storage and try again."); }
+    finally { setBusy(false); }
   };
 
   const shareLocation = () => {
@@ -52,6 +54,7 @@ export function ChatComposer({ cid, me, onSend, onType }: { cid: string; me: str
   };
 
   const startRec = async () => {
+    if (!navigator.onLine) { toast("Voice notes need internet; you can send a text now."); return; }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream);

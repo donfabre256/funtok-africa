@@ -32,7 +32,7 @@ export async function registerOfflineWorker() {
       return;
     }
 
-    await navigator.serviceWorker.register("/sw.js");
+    const registration = await navigator.serviceWorker.register("/sw.js");
     await navigator.serviceWorker.ready;
 
     if (!navigator.serviceWorker.controller) {
@@ -47,7 +47,13 @@ export async function registerOfflineWorker() {
     }
 
     if (navigator.serviceWorker.controller && navigator.onLine) {
-      await fetch("/", { credentials: "omit" });
+      const cache = await caches.open(`workbox-runtime-${new URL("/", registration.scope).href}`);
+      for (const path of ["/", "/chat"]) {
+        if (!await cache.match(path)) {
+          const response = await fetch(path, { credentials: "omit" });
+          if (response.ok) await cache.put(path, response);
+        }
+      }
     }
   } catch {
     // Fail silently in native wrapper to avoid crashing startup

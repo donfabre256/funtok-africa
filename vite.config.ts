@@ -24,9 +24,10 @@ export default defineConfig({
       cleanupOutdatedCaches: true,
       runtimeCaching: [
         {
-          urlPattern: ({ url }) => url.origin === self.location.origin && url.pathname === "/" && !url.pathname.startsWith("/~oauth"),
+          // Both routes SSR a public shell only; account data is hydrated from account-scoped storage.
+          urlPattern: ({ url }) => url.origin === self.location.origin && (url.pathname === "/" || url.pathname === "/chat"),
           handler: "NetworkFirst",
-          options: { cacheName: "funtok-public-navigation-v1", networkTimeoutSeconds: 3, matchOptions: { ignoreSearch: true }, expiration: { maxEntries: 1 }, cacheableResponse: { statuses: [200] } },
+          options: { networkTimeoutSeconds: 3, matchOptions: { ignoreSearch: true }, cacheableResponse: { statuses: [200] } },
         },
         {
           urlPattern: ({ url }) => url.origin === self.location.origin && /\/assets\/.*-[\w-]{8,}\.(js|css)$/.test(url.pathname),

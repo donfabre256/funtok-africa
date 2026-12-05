@@ -14,6 +14,7 @@ import { BannerAd } from "@/components/funtok/Ads";
 import { CometLoader } from "@/components/funtok/CometLoader";
 import { uploadProfilePhoto } from "@/lib/profile-photo";
 import { toast } from "sonner";
+import { FunSettings } from "@/components/funtok/FunSettings";
 
 export const Route = createFileRoute("/profile/$id")({
   head: () => ({
@@ -110,6 +111,7 @@ function Profile() {
       <div className="relative h-44 w-full bg-gradient-to-r from-purple-900 via-indigo-950 to-pink-900">
         <div className="absolute inset-0 bg-black/20" />
         <div className="absolute right-4 top-4 flex gap-2">
+          {ownProfile && user && <FunSettings me={user.id} editProfile={openEditor} />}
           <button onClick={shareProfile} className="rounded-full bg-black/50 p-2.5 backdrop-blur-md hover:bg-black/70">
             <Share2 className="h-4 w-4 text-white" />
           </button>
@@ -121,7 +123,7 @@ function Profile() {
         <div className="flex items-end justify-between">
           <div className="relative">
             <div className="rounded-full ring-4 ring-background">
-              <Avatar url={p?.avatar_url} name={p?.username} size={96} />
+              <Avatar url={p?.avatar_url} name={p?.username} size={96} viewable />
             </div>
             {ownProfile && user && <ProfilePhotoButton userId={user.id} />}
           </div>

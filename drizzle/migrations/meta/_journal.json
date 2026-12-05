@@ -85,6 +85,13 @@
       "when": 1796377537411,
       "tag": "0011_profile_photo_access",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796453052607,
+      "tag": "0012_separate_chat_profile_identity",
+      "breakpoints": true
     }
   ]
 }

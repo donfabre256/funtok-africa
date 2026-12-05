@@ -614,6 +614,9 @@ export type Database = {
         Row: {
           avatar_url: string | null
           bio: string | null
+          chat_avatar_url: string | null
+          chat_bio: string | null
+          chat_display_name: string | null
           chat_last_seen_at: string | null
           chat_online_until: string | null
           created_at: string
@@ -628,6 +631,9 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           bio?: string | null
+          chat_avatar_url?: string | null
+          chat_bio?: string | null
+          chat_display_name?: string | null
           chat_last_seen_at?: string | null
           chat_online_until?: string | null
           created_at?: string
@@ -641,6 +647,9 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           bio?: string | null
+          chat_avatar_url?: string | null
+          chat_bio?: string | null
+          chat_display_name?: string | null
           chat_last_seen_at?: string | null
           chat_online_until?: string | null
           created_at?: string

@@ -5,9 +5,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { uploadProfilePhoto } from "@/lib/profile-photo";
+import { profilePhotoUpdate, type ProfileSide } from "@/lib/profile-side";
+import { chatChanged } from "@/lib/chat-offline";
 
-/** Both sides save the same account photo directly from the native file picker. */
-export function ProfilePhotoButton({ userId, compact = false }: { userId: string; compact?: boolean }) {
+/** Each picker updates only its side's profile photo. */
+export function ProfilePhotoButton({ userId, compact = false, side = "fun" }: { userId: string; compact?: boolean; side?: ProfileSide }) {
   const input = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
   const qc = useQueryClient();
@@ -16,13 +18,15 @@ export function ProfilePhotoButton({ userId, compact = false }: { userId: string
     setSaving(true);
     try {
       const avatar_url = await uploadProfilePhoto(userId, file);
-      const { error } = await supabase.from("profiles").update({ avatar_url }).eq("id", userId).select("id").single();
+      const { error } = await supabase.from("profiles").update(profilePhotoUpdate(side, avatar_url)).eq("id", userId).select("id").single();
       if (error) throw error;
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["profile", userId] }),
         qc.invalidateQueries({ queryKey: ["feed"] }),
       ]);
-      toast.success("Profile picture updated!");
+      chatChanged();
+      window.dispatchEvent(new Event("funtok-read-done"));
+      toast.success(`${side === "chat" ? "Chat" : "Fun"} profile picture updated!`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Couldn't save your profile picture. Please try again.");
     } finally {

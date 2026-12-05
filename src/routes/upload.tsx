@@ -12,6 +12,8 @@ import { BUNNY_CDN, extractTags, thumbUrl } from "@/lib/bunny";
 import { exportVideo, VIDEO_FILTERS, videoFilter } from "@/lib/video-edit";
 import { CameraRecorder } from "@/components/funtok/CameraRecorder";
 import { Button } from "@/components/ui/button";
+import { readFunPosts } from "@/lib/profile-side";
+import { Switch } from "@/components/ui/switch";
 
 export const Route = createFileRoute("/upload")({
   head: () => ({ meta: [
@@ -54,6 +56,9 @@ function UploadPage() {
   const [soundOpen, setSoundOpen] = useState(false);
   const [location, setLocation] = useState(LOCATIONS[0] ?? "");
   const [visibility, setVisibility] = useState<"public" | "friends" | "private">("public");
+  const [comments, setComments] = useState(true);
+  const [duet, setDuet] = useState(true);
+  useEffect(() => { if (!user) return; const defaults = readFunPosts(user.id); setVisibility(defaults.visibility); setComments(defaults.comments); setDuet(defaults.duet); }, [user?.id]);
   const [filterIdx, setFilterIdx] = useState(0);
   const [beauty, setBeauty] = useState(false);
   const [effect, setEffect] = useState(false);
@@ -127,7 +132,7 @@ function UploadPage() {
       }
       if (controller.signal.aborted) return;
       setStage("saving");
-      const { error } = await supabase.from("videos").insert({ user_id:user.id, bunny_video_id:videoId, bunny_cdn_url:BUNNY_CDN, caption:caption.trim(), hashtags:extractTags(caption).hashtags, thumbnail_url:thumbUrl(videoId), location, visibility, sound_name:music ? sound : "Original sound" });
+      const { error } = await supabase.from("videos").insert({ user_id:user.id, bunny_video_id:videoId, bunny_cdn_url:BUNNY_CDN, caption:caption.trim(), hashtags:extractTags(caption).hashtags, thumbnail_url:thumbUrl(videoId), location, visibility, allow_comments: comments, allow_duet: duet, sound_name:music ? sound : "Original sound" });
       if (error) throw new Error("Video uploaded, but the post could not be saved. Tap Retry save; your video will not upload again.");
       setStage("done");
       await queries.invalidateQueries({ queryKey:["feed"] });
@@ -174,6 +179,8 @@ function UploadPage() {
           <Button variant="secondary" disabled={locked} className="w-full justify-start" onClick={()=>setSoundOpen(true)}><Music2 /><span className="min-w-0 truncate">{music ? sound : "Add Sound"}</span><span className="ml-auto flex items-center gap-0.5" aria-hidden="true">{[2,4,3,6,4,2,5,3].map((h,i)=><span key={i} className={`w-0.5 bg-primary ${h>4?"h-5":h>2?"h-3":"h-2"}`} />)}</span></Button>
           <label className="flex items-center gap-2 text-sm"><MapPin className="h-4 w-4 shrink-0" /><input aria-label="Location" list="post-locations" value={location} disabled={locked} onChange={(e)=>setLocation(e.target.value)} placeholder="Add location" className="min-w-0 flex-1 rounded-md bg-card px-3 py-2" /><datalist id="post-locations">{LOCATIONS.map((loc)=><option key={loc} value={loc} />)}</datalist></label>
           <label className="flex items-center gap-2 text-sm"><Users className="h-4 w-4" /><span className="flex-1">Who can view</span><select aria-label="Who can view" value={visibility} disabled={locked} onChange={(e)=>setVisibility(e.target.value as typeof visibility)} className="rounded-md bg-card px-3 py-2">{VIS.map((v)=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label>
+          <div className="flex items-center justify-between text-sm">Allow comments<Switch aria-label="Allow comments" checked={comments} disabled={locked} onCheckedChange={setComments} /></div>
+          <div className="flex items-center justify-between text-sm">Allow duet<Switch aria-label="Allow duet" checked={duet} disabled={locked} onCheckedChange={setDuet} /></div>
         </div>
         <footer className="shrink-0 space-y-2 border-t border-border px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {busy && <><p role="status" className="text-center text-xs">{stage==="preparing"?`Preparing edits · ${progress}%`:stage==="saving"?"Saving post…":`Uploading · ${progress}%`}</p><progress aria-label="Posting progress" value={progress} max={100} className="h-1 w-full accent-primary" /></>}

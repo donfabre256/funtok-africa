@@ -12,7 +12,7 @@
 - Camera recordings use browser MediaRecorder with a canvas-filtered video stream and cloned microphone audio; the resulting File goes through the existing Bunny upload flow so camera filters are preserved in posted videos.
 - Group live uses a six-seat, row-locked join RPC and expiring membership heartbeats; browser WebRTC mesh exchanges participant-scoped database signals so video and audio are not merely local previews.
 - Visited feed tabs remain mounted with inactive players paused, five-minute query freshness and thirty-minute cache retention; players share one lazy HLS import and only buffer the active and next entry to limit bandwidth.
-- Offline feeds persist public metadata per tab with Following scoped by account; complete Bunny MP4s and posters use a bounded Cache API store, while a generated, preview-guarded service worker caches only public feed navigations and hashed app assets to avoid caching private pages.
+- Offline feeds persist public metadata per tab with Following scoped by account; complete Bunny MP4s and posters use a bounded Cache API store, while a generated, preview-guarded service worker caches only public Fun/Chat HTML shells and hashed assets, never private account responses.
 - Feed and profile follow controls share the relationship query hook so changes stay synchronized and refresh follower counts and the Following feed.
 - Feed video gestures distinguish delayed single taps, double taps, and movement-cancelled long presses; downloads prepare a video Blob before a separate save click to preserve mobile user activation.
 - Chat presence uses caller-scoped expiring heartbeat timestamps while Chat Side is visible; the online/typing preference clears shared presence, and typing writes are throttled independently from presence.
@@ -25,7 +25,10 @@
 
 - Private avatar paths resolve to short-lived signed URLs through the shared Avatar, so feed and chat use one photo source.
 - Shared avatars retain gradient initials until an image loads successfully; failed images never display broken-image text.
-- Chat list filters and compact dates live in a browser-safe helper; Market selects conversations with current listing sellers and the status strip uses existing profile/chat shortcuts rather than inventing story records.
-- Profile and Chat camera buttons use the shared direct photo picker and invalidate account/feed queries after saving, keeping both sides synchronized.
+- Chat list filters and compact dates live in a browser-safe helper; Market selects conversations with current listing sellers and status avatars open photo viewers rather than invented story records.
+- Profile photo pickers update the selected side's independent profile field and invalidate account queries; Chat identity uses its own photo, name and About fields.
+- Private chat history, phone setup and the durable outbox are account-scoped browser storage, never private-page service-worker caches; successful message inserts use stable UUIDs and reconcile duplicates before removing the queue entry.
+- Chat preferences are account-scoped under the chat namespace; Fun post defaults use a separate namespace and seed the real post editor.
+- Message deletion is explicitly local-only; cancelling a queued message removes it from the outbox before it can be sent.
 - Live entry and market posts share an explicit rewarded-ad gate; cancellation never executes the action and web bypass never simulates an ad.
 - Native launch hides after the first hydrated frame and hands off to the session-scoped glowing splash, preventing duplicate tab openings.
