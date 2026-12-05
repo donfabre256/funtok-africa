@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 export function Avatar({ url, name, size = 40, ring, online }: { url?: string | null | undefined; name?: string | null | undefined; size?: number; ring?: boolean; online?: boolean }) {
   const privatePhoto = url?.startsWith("avatars/") ?? false;
@@ -20,7 +21,8 @@ export function Avatar({ url, name, size = 40, ring, online }: { url?: string | 
         style={{ width: size, height: size, fontSize: size * 0.4 }}
         className={`inline-flex items-center justify-center overflow-hidden rounded-full bg-brand font-display font-bold text-accent-foreground ${ring ? "ring-2 ring-foreground" : ""}`}
       >
-        {image ? <img src={image} alt={name ?? ""} className="h-full w-full object-cover" /> : initial}
+        <span aria-hidden="true">{initial}</span>
+        {image && <AvatarImage key={image} image={image} name={name ?? ""} />}
       </span>
       {online !== undefined && (
         <span
@@ -30,4 +32,11 @@ export function Avatar({ url, name, size = 40, ring, online }: { url?: string | 
       )}
     </span>
   );
+}
+
+function AvatarImage({ image, name }: { image: string; name: string }) {
+  const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  return <img src={image} alt={name} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} className={`absolute inset-0 h-full w-full rounded-full object-cover ${loaded ? "opacity-100" : "opacity-0"}`} />;
 }

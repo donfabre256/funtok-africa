@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowLeft, Search, Video, Play, MoreVertical, Phone, UserPlus, Check, CheckCheck, Archive, Ban } from "lucide-react";
+import { ArrowLeft, Search, Video, Play, MoreVertical, Phone, MessageCirclePlus, Plus, Check, CheckCheck, Archive, Ban } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth, useConversations, toPerson } from "@/hooks/use-auth";
 import { useHorizontalSwipe } from "@/hooks/use-swipe";
@@ -19,6 +20,8 @@ import { ChatComposer, MediaContent } from "@/components/funtok/ChatComposer";
 import { VideoPlayer } from "@/components/funtok/VideoPlayer";
 import { ChatMainMenu, ThreadMenu, usePref, textSizeClass, wallpaperClass, playPing } from "@/components/funtok/ChatMenus";
 import { chatStatus, isChatOnline, isChatTyping } from "@/lib/chat-status";
+import { Button } from "@/components/ui/button";
+import { matchesChatFilter, shortChatDate, type ChatFilter } from "@/lib/chat-list";
 
 export const Route = createFileRoute("/chat")({
   validateSearch: (s: Record<string, unknown>): { user?: string | undefined } => ({ user: typeof s["user"] === "string" ? s["user"] : undefined }),
@@ -60,6 +63,15 @@ function ChatSide() {
   const [myPhone, setMyPhone] = useState<string | null | undefined>(undefined);
   const [adding, setAdding] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
+  const [filter, setFilter] = useState<ChatFilter>("All");
+  const market = useQuery({
+    queryKey: ["chat-market-sellers"], enabled: !!user && filter === "Market", staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("market_listings").select("seller_id");
+      if (error) throw error;
+      return [...new Set((data ?? []).map((listing) => listing.seller_id))];
+    },
+  });
   useEffect(() => { if (user) getMyPhone(user.id).then(setMyPhone); }, [user]);
   const swipe = useHorizontalSwipe(undefined, () => { if (!other) navigate({ to: "/" }); });
 
@@ -101,18 +113,21 @@ function ChatSide() {
   }, [conversations]); // eslint-disable-line react-hooks/exhaustive-deps
   const otherOf = (c: Conversation) => c.participants.find((p) => p !== user?.id) ?? "";
   const archivedCount = conversations.filter((c) => archived.includes(c.id)).length;
-  const filtered = conversations.filter((c) => (showArchived ? archived.includes(c.id) : !archived.includes(c.id)) && !blocked.includes(otherOf(c))).filter((c) => {
+  const visible = conversations.filter((c) => (showArchived ? archived.includes(c.id) : !archived.includes(c.id)) && !blocked.includes(otherOf(c)));
+  const unreadChats = visible.filter((c) => (c.unread?.[user?.id ?? ""] ?? 0) > 0).length;
+  const statusPeople = [...new Map(visible.map((c) => [otherOf(c), c])).values()];
+  const filtered = visible.filter((c) => matchesChatFilter(c, user?.id ?? "", filter, new Set(market.data ?? []))).filter((c) => {
     const o = c.participants.find((p) => p !== user?.id) ?? "";
     return (c.participantInfo?.[o]?.displayName ?? "").toLowerCase().includes(search.toLowerCase());
   });
 
   return (
     <div className="flex h-[100dvh] flex-col bg-background" {...swipe}>
-      <header className={`${other ? "hidden md:flex" : "flex"} items-center justify-between px-4 pt-3`}>
+      <header className={`${other ? "hidden md:flex" : "flex"} items-center justify-between px-4 pb-4 pt-3`}>
         {user ? <div className="relative h-10 w-10"><Link to="/profile/$id" params={{ id: user.id }} aria-label="My profile"><Avatar url={profile?.avatar_url} name={profile?.username} size={36} /></Link><ProfilePhotoButton userId={user.id} compact /></div> : <Logo size="sm" />}
         <SideToggle active="chat" />
         <div className="flex items-center gap-1">
-          <button aria-label="Search" onClick={() => setShowSearch((v) => !v)} className="rounded-full p-2 hover:bg-secondary"><Search className="h-5 w-5" /></button>
+          <Button variant="ghost" size="icon" aria-label="Search" aria-expanded={showSearch} onClick={() => setShowSearch((v) => !v)} className="rounded-full hover:bg-secondary"><Search className="h-5 w-5" /></Button>
           {user ? <ChatMainMenu me={user.id} onNewChat={() => setAdding(true)} /> : <MoreVertical className="h-5 w-5 opacity-40" />}
         </div>
       </header>
@@ -123,48 +138,70 @@ function ChatSide() {
         <PhoneSetup me={user.id} onDone={setMyPhone} />
       ) : (
         <div className="flex min-h-0 flex-1">
-          <aside className={`${other ? "hidden md:flex" : "flex"} w-full flex-col border-r border-border md:w-[30%] md:min-w-72`}>
+          <aside className={`${other ? "hidden md:flex" : "flex"} relative w-full flex-col border-r border-border md:w-[34%] md:min-w-80 md:max-w-md`}>
             {showSearch && <div className="px-4 pb-2 pt-1">
               <label className="flex items-center gap-2 rounded-full bg-secondary px-4 py-2.5">
                 <Search className="h-4 w-4 text-muted-foreground" />
                 <input value={search} onChange={(e) => setSearch(e.target.value)} autoFocus placeholder="Search chats..." className="flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
               </label>
             </div>}
-            <button onClick={() => setAdding(true)} className="mx-4 mb-2 flex items-center gap-3 rounded-xl bg-primary/15 px-4 py-3 text-left font-semibold text-primary">
-              <UserPlus className="h-5 w-5" /> Add chat
-            </button>
+            <div aria-label="Chat status shortcuts" className="flex shrink-0 gap-4 overflow-x-auto px-4 pb-4 pt-1 scrollbar-none">
+              <Link to="/profile/$id" params={{ id: user.id }} title="My profile" className="flex w-[68px] shrink-0 flex-col items-center gap-2">
+                <span className="relative flex h-[68px] w-[68px] items-center justify-center rounded-full border-2 border-border">
+                  <Avatar url={profile?.avatar_url} name={profile?.display_name ?? profile?.username} size={58} />
+                  <span className="absolute -bottom-0.5 -right-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground ring-[3px] ring-background"><Plus className="h-4 w-4" /></span>
+                </span>
+                <span className="w-full truncate text-center text-xs text-muted-foreground">My status +</span>
+              </Link>
+              {statusPeople.map((c) => {
+                const id = otherOf(c);
+                const person = c.participantInfo[id];
+                return <Link key={id} to="/chat" search={{ user: id }} title={person?.displayName ?? "Open chat"} className="flex w-[68px] shrink-0 flex-col items-center gap-2">
+                  <span className="flex h-[68px] w-[68px] items-center justify-center rounded-full bg-brand p-[3px]">
+                    <span className="rounded-full bg-background p-[3px]"><Avatar url={person?.avatarUrl} name={person?.displayName} size={56} /></span>
+                  </span>
+                  <span className="w-full truncate text-center text-xs">{person?.displayName ?? "Chat"}</span>
+                </Link>;
+              })}
+            </div>
+            <div aria-label="Chat filters" className="flex shrink-0 gap-2 overflow-x-auto px-4 pb-3 scrollbar-none">
+              {(["All", "Unread", "Groups", "Market"] as const).map((item) => <Button key={item} variant="secondary" size="sm" aria-pressed={filter === item} onClick={() => setFilter(item)} className={`h-9 shrink-0 rounded-full border px-4 text-sm ${filter === item ? "border-primary/20 bg-primary/15 text-primary hover:bg-primary/20" : "border-border bg-secondary/70 text-muted-foreground hover:bg-secondary"}`}>
+                {item}{item === "Unread" && unreadChats > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-[11px] text-primary-foreground">{unreadChats}</span>}
+              </Button>)}
+            </div>
             {adding && <AddChat me={user.id} onClose={() => setAdding(false)} onAdded={(uid) => { setAdding(false); navigate({ to: "/chat", search: { user: uid } }); }} />}
-            <div className="flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto pb-24">
               {(archivedCount > 0 || showArchived) && (
                 <button onClick={() => setShowArchived((v) => !v)} className="flex w-full items-center gap-4 px-6 py-3 text-left text-sm font-medium hover:bg-secondary/60">
                   {showArchived ? <><ArrowLeft className="h-5 w-5 text-online" />Back to chats</> : <><Archive className="h-5 w-5 text-online" /><span className="flex-1">Archived</span><span className="text-xs text-online">{archivedCount}</span></>}
                 </button>
               )}
-              {filtered.length === 0 && <p className="px-6 pt-10 text-center text-sm text-muted-foreground">No chats yet. Tap "Add chat" and enter a friend's number.</p>}
+              {filter === "Market" && market.isPending ? <p className="px-6 pt-10 text-center text-sm text-muted-foreground">Loading market chats…</p> : filter === "Market" && market.isError ? <div className="px-6 pt-10 text-center"><p className="text-sm text-muted-foreground">Couldn't load market chats.</p><Button variant="ghost" onClick={() => void market.refetch()}>Try again</Button></div> : filtered.length === 0 && <p className="px-6 pt-10 text-center text-sm text-muted-foreground">{search ? "No matching chats" : filter === "All" ? "No chats yet" : filter === "Unread" ? "You're all caught up" : filter === "Groups" ? "No group chats yet" : "No market chats yet"}</p>}
               {filtered.map((c) => {
                 const o = c.participants.find((p) => p !== user.id) ?? user.id;
                 const info = c.participantInfo?.[o];
                 const unread = c.unread?.[user.id] ?? 0;
                 const online = isOnline(c, o);
                 return (
-                  <Link key={c.id} to="/chat" search={{ user: o }} className={`flex items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/60 ${c.id === activeId ? "bg-secondary" : ""}`}>
-                    <Avatar url={info?.avatarUrl} name={info?.displayName} size={54} online={online} />
+                  <Link key={c.id} to="/chat" search={{ user: o }} className={`flex min-h-20 items-center gap-3 px-4 py-3 transition-colors hover:bg-secondary/60 ${c.id === activeId ? "bg-secondary" : ""}`}>
+                    <Avatar url={info?.avatarUrl} name={info?.displayName} size={52} {...(online ? { online: true } : {})} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
                         <p className="truncate font-semibold">{info?.displayName ?? "Chat"}</p>
-                        <span className={`shrink-0 text-xs ${unread ? "font-semibold text-accent" : "text-muted-foreground"}`}>{formatChatTime(c.lastAt)}</span>
+                        <span className={`shrink-0 text-[11px] ${unread ? "font-semibold text-primary" : "text-muted-foreground"}`}>{shortChatDate(c.lastAt)}</span>
                       </div>
                       <div className="flex items-center justify-between gap-2">
                         <p className={`truncate text-sm ${unread ? "font-medium text-foreground" : "text-muted-foreground"}`}>
-                          {isTyping(c, o) ? <span className="text-online">typing…</span> : c.lastMessage || "Say hi 👋"}
+                          {isTyping(c, o) ? <span className="text-primary">typing…</span> : c.lastMessage || "Say hi 👋"}
                         </p>
-                        {unread > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-foreground">{unread}</span>}
+                        {unread > 0 && <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">{unread}</span>}
                       </div>
                     </div>
                   </Link>
                 );
               })}
             </div>
+            <Button size="icon" aria-label="New chat" title="New chat" onClick={() => setAdding((value) => !value)} className="absolute bottom-5 right-5 h-14 w-14 rounded-full shadow-glow [&_svg]:size-6"><MessageCirclePlus /></Button>
           </aside>
           <section className={`${other ? "flex" : "hidden md:flex"} min-w-0 flex-1 flex-col`}>
             {active ? <ChatThread convo={active} me={user.id} /> : (
@@ -295,7 +332,7 @@ function ChatThread({ convo, me }: { convo: Conversation; me: string }) {
           <Avatar url={info?.avatarUrl} name={info?.displayName} size={42} online={online} />
           <div className="min-w-0">
             <p className="truncate font-semibold leading-tight">{info?.displayName}</p>
-            <p aria-live="polite" className={`min-h-4 truncate text-xs ${typing || online ? "text-online" : "text-muted-foreground"}`}>{status}</p>
+            <p aria-live="polite" className={`min-h-4 truncate text-xs ${typing ? "text-primary" : online ? "text-online" : "text-muted-foreground"}`}>{status}</p>
           </div>
         </Link>
         <button aria-label="Video call" onClick={() => toast("Video calls coming soon")} className="rounded-full p-2.5 hover:bg-secondary"><Video className="h-5 w-5" /></button>

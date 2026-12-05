@@ -1,4 +1,5 @@
 # Funtok roadmap
+- [x] Refreshed Chat with status-ring profile/chat shortcuts (not story publishing), category filters, compact rows, pink unread/typing accents, reliable avatars and a floating new-chat button; signed-in phone/desktop checks and 10 targeted tests pass
 - [x] Added the old-WebView update page, Android version guard, and visible transparent system bars
 - [x] Fixed email confirmation/resend returns and native Google sign-in through the published callback and APK deep link
 - [x] Rechecked one-time glowing splash and shared 1-second comet with 60% glow; Fun/Chat navigation stays splash-free
