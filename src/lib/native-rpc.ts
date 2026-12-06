@@ -27,6 +27,15 @@ export function createNativeRpcFetch(origin: string, requestNative: (options: Ht
       responseType: "text", connectTimeout: 30_000, readTimeout: 30_000,
     });
     if (request.signal.aborted) throw new DOMException("Request aborted", "AbortError");
-    return new Response(response.status === 204 ? null : typeof response.data === "string" ? response.data : JSON.stringify(response.data), { status: response.status, headers: response.headers });
+    const text = typeof response.data === "string" ? response.data : JSON.stringify(response.data);
+    const result = new Response(response.status === 204 ? null : text, { status: response.status, headers: response.headers });
+    // Chrome 51 has Fetch but no Response.body stream. Native HTTP is already
+    // buffered; expose those same bytes to TanStack's framed response decoder.
+    if (response.status !== 204 && !result.body && typeof ReadableStream !== "undefined") {
+      Object.defineProperty(result, "body", { value: new ReadableStream<Uint8Array>({
+        start(controller) { controller.enqueue(new TextEncoder().encode(text)); controller.close(); },
+      }) });
+    }
+    return result;
   };
 }

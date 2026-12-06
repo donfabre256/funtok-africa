@@ -18,10 +18,11 @@
 - Chat presence uses caller-scoped expiring heartbeat timestamps while Chat Side is visible; the online/typing preference clears shared presence, and typing writes are throttled independently from presence.
 - Post edits use a browser canvas and Web Audio export before Bunny upload; completed uploads are retained for save retries, and successful posts invalidate feed queries.
 - Splash timing runs once after hydration; shared theme-token comet loading is used for feed and player so stage changes cannot restart launch timers.
-- APK packaging validates the repository and requires every published route/chunk; publish updates before packaging to avoid mixing server and client versions.
+- APKs compile the local TanStack SPA shell and all route chunks through the dedicated native compatibility build; never download published HTML/assets, while server functions still use the published origin.
+- Android uses Capacitor 7 with API 24 minimum, Chrome 51-targeted SystemJS/polyfills, flattened legacy CSS, and a build-time transpiled native bridge; device-dependent media APIs still require physical-device verification.
 - Fire WebRTC uses expiring database memberships and recipient-scoped durable signals; initialize media before negotiating so late joiners and spectators receive real streams securely.
 - Fullscreen live rooms render in a body portal so feed stacking contexts cannot place navigation above live controls.
-- Native server functions keep TanStack serialization and bearer authentication but use Capacitor HTTP to the published origin; bundled APKs have no local server-function runtime.
+- Native server functions keep TanStack serialization and bearer authentication but use Capacitor HTTP to the published origin with a buffered readable-body fallback; bundled APKs have no local server-function runtime or old-engine Fetch streams.
 
 - Private avatar paths resolve to short-lived signed URLs through the shared Avatar, so feed and chat use one photo source.
 - Shared avatars retain gradient initials until an image loads successfully; failed images never display broken-image text.
@@ -32,3 +33,4 @@
 - Message deletion is explicitly local-only; cancelling a queued message removes it from the outbox before it can be sent.
 - Live entry and market posts share an explicit rewarded-ad gate; cancellation never executes the action and web bypass never simulates an ad.
 - Native launch hides after the first hydrated frame and hands off to the session-scoped glowing splash, preventing duplicate tab openings.
+- Native Google sign-in opens the managed public broker in Capacitor Browser and returns through the existing app deep link; Google blocks OAuth inside embedded WebViews.

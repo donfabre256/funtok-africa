@@ -3,10 +3,10 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.funtok.app",
   appName: "Funtok",
-  webDir: ".output/public",
+  webDir: "dist/apk",
   backgroundColor: "#000000",
  android: {
-    minWebViewVersion: 111,
+    minWebViewVersion: 51,
   },
   plugins: {
     SplashScreen: {

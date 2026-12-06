@@ -1,4 +1,3 @@
-import { createLovableAuth } from "@lovable.dev/cloud-auth-js";
 import { supabase } from "@/integrations/supabase/client";
 import { APP_SERVER_ORIGIN } from "@/lib/native-rpc";
 
@@ -45,16 +44,20 @@ export function authReturnUrl(isNative: boolean, webOrigin: string): string {
 }
 
 /** Use the managed Google broker on the public origin, then deep-link back to the APK. */
+export function nativeGoogleBrokerUrl(state: string): string {
+  const url = new URL(`${APP_SERVER_ORIGIN}/~oauth/initiate`);
+  url.search = new URLSearchParams({ provider: "google", redirect_uri: NATIVE_OAUTH_RETURN_URL, prompt: "select_account", state }).toString();
+  return url.href;
+}
+
 export async function signInWithNativeGoogle(): Promise<{ error: Error | null }> {
-  const nativeAuth = createLovableAuth({ oauthBrokerUrl: `${APP_SERVER_ORIGIN}/~oauth/initiate` });
-  const result = await nativeAuth.signInWithOAuth("google", {
-    redirect_uri: NATIVE_OAUTH_RETURN_URL,
-    extraParams: { prompt: "select_account" },
-  });
-  if (result.redirected) return { error: null };
-  if (result.error) return { error: result.error };
-  const { error } = await supabase.auth.setSession(result.tokens);
-  return { error };
+  try {
+    const { Browser } = await import("@capacitor/browser");
+    await Browser.open({ url: nativeGoogleBrokerUrl(crypto.randomUUID()) });
+    return { error: null };
+  } catch (error) {
+    return { error: error instanceof Error ? error : new Error("Couldn't open Google sign-in") };
+  }
 }
 
 type NativeOAuthCallbacks = {
@@ -73,6 +76,8 @@ export function registerNativeOAuthListener({ onSignedIn, onError }: NativeOAuth
     const tokens = nativeOAuthTokensFromDeepLink(rawUrl);
     if (!tokens) return;
     consumed.add(rawUrl);
+    const { Browser } = await import("@capacitor/browser");
+    await Browser.close().catch(() => undefined);
     const { error } = await supabase.auth.setSession(tokens);
     if (!active) return;
     if (error) onError("Couldn't finish sign-in. Please try again.");

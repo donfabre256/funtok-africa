@@ -1,4 +1,7 @@
 # Funtok roadmap
+- [x] Implemented Android 7 compatibility packaging from local TanStack SPA code: Capacitor 7/API 24, Chrome 51 legacy scripts/polyfills, CSS lowering, native bridge transpilation and guarded local packaging; four packaging tests pass
+- [x] Rechecked authenticated profile access, login error feedback and public Google broker handoff (302); native Google now opens Android's external browser, existing email confirmation and account security retained
+- [ ] Compile and verify the compatibility APK — requires the Android workflow and an Android 7 phone; no local Android SDK/device is available, and camera/live or real Google return cannot be guaranteed by transpilation or preview testing alone
 - [x] Keep chat history offline and persist an account-scoped message outbox; offline history, pending send and receipt by a second account after reconnection verified
 - [x] Separate Chat/Fun profile photos and settings; different uploaded photos persisted and verified, Fun post defaults wired to editor
 - [ ] Final verification of Fun defaults, avatar viewers, and long-press actions — implemented; message options verified, remaining screen checks stopped when workspace credits ran out

@@ -39,160 +39,24 @@ jobs:
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
 
-      - name: Verify current app before packaging
+      - name: Verify app and compile local Android compatibility bundle
+        env:
+          # Public app configuration only; never put private keys in APKs.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://vrpivwllvbbxoiyyjiep.supabase.co' }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_IbAYUNI_dZwqz9y7ZHV_2A_I2rcvgEd' }}
         run: |
+          test -n "$VITE_SUPABASE_URL" || { echo "Set the public app URL in repository Actions variables"; exit 1; }
+          test -n "$VITE_SUPABASE_PUBLISHABLE_KEY" || { echo "Set the public app publishable key in repository Actions variables"; exit 1; }
           bun run test --maxWorkers=2
-          bun run build
+          bun run test:apk
+          bun run build:apk
 
-      # Package one complete published deployment; publish app updates before running this job.
-      - name: Bundle all web assets and routes
+      - name: Add Android platform from locked dependencies
         run: |
-          python3 - << 'PYEOF_INNER'
-          import urllib.request, re, os, shutil
-
-          headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"}
-          base_url = "https://funtok-africa.lovable.app"
-          targets = [".output/public", "dist/client"]
-
-          def sanitize_html(raw_html):
-              # Remove Lovable badge elements, styles, and scripts
-              h = re.sub(r'<aside\s+[^>]*id=["\']lovable-badge["\'].*?</aside>', '', raw_html, flags=re.DOTALL | re.IGNORECASE)
-              h = re.sub(r'<style[^>]*>[^<]*#lovable-badge.*?</style>', '', h, flags=re.DOTALL | re.IGNORECASE)
-              h = re.sub(r'<script[^>]*>[^<]*lovable-badge.*?</script>', '', h, flags=re.DOTALL | re.IGNORECASE)
-              h = re.sub(r'<script[^>]*src=["\']/__l5e/[^"\']+["\'][^>]*></script>', '', h, flags=re.DOTALL | re.IGNORECASE)
-
-              badge_killer_css = '''
-              <style id="funtok-badge-killer">
-                #lovable-badge, aside#lovable-badge, [id*="lovable-badge"], .lovable-badge {
-                  display: none !important;
-                  opacity: 0 !important;
-                  visibility: hidden !important;
-                  pointer-events: none !important;
-                  width: 0 !important;
-                  height: 0 !important;
-                  max-height: 0 !important;
-                  overflow: hidden !important;
-                  position: absolute !important;
-                  top: -9999px !important;
-                }
-                html, body {
-                  background-color: #000000 !important;
-                  overflow-x: hidden !important;
-                }
-              </style>
-              '''
-              h = h.replace('</head>', badge_killer_css + '</head>')
-
-              runtime_fix_script = '''
-              <script>
-                if (window.location.pathname.endsWith('/index.html')) {
-                  window.history.replaceState(null, '', window.location.pathname.replace(/index\.html$/, '') || '/');
-                }
-                window.addEventListener('error', function(e) {
-                  console.error('Runtime error:', e.message, e.filename, e.lineno);
-                });
-                window.addEventListener('unhandledrejection', function(e) {
-                  console.error('Unhandled rejection:', e.reason);
-                });
-              </script>
-              '''
-              return h.replace('<head>', '<head>' + runtime_fix_script)
-
-          routes = ["/", "/auth", "/chat", "/market", "/upload"]
-          all_assets = set()
-          route_htmls = {}
-
-          for r in routes:
-              try:
-                  req = urllib.request.Request(base_url + r, headers=headers)
-                  raw = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
-                  clean = sanitize_html(raw)
-                  route_htmls[r] = clean
-                  matches = re.findall(r'["\'](/assets/[A-Za-z0-9_\-\.]+\.[a-z0-9]+)["\']', raw)
-                  all_assets.update(matches)
-                  print(f"Loaded route {r} ({len(raw)} bytes)")
-              except Exception as e:
-                  raise SystemExit(f"Required route {r} could not be packaged: {e}")
-
-          # Crawl all dynamic JavaScript chunks recursively
-          queue = [a for a in all_assets if a.endswith(".js")]
-          visited = set(queue)
-
-          while queue:
-              curr = queue.pop(0)
-              try:
-                  url = base_url + curr
-                  c_req = urllib.request.Request(url, headers=headers)
-                  code = urllib.request.urlopen(c_req, timeout=30).read().decode("utf-8")
-                  matches = re.findall(r'["\'](\.?/assets/[A-Za-z0-9_\-\.]+\.[a-z0-9]+|\./[A-Za-z0-9_\-\.]+\.[a-z0-9]+)["\']', code)
-                  for m in matches:
-                      if m.startswith("./"):
-                          c = "/assets/" + m[2:]
-                      elif m.startswith("/assets/"):
-                          c = m
-                      else:
-                          continue
-                      all_assets.add(c)
-                      if c not in visited and c.endswith(".js"):
-                          visited.add(c)
-                          queue.append(c)
-              except Exception as e:
-                  raise SystemExit(f"Required script {curr} could not be packaged: {e}")
-
-          print(f"Completely mapped {len(all_assets)} assets across all Funtok routes and code-split chunks.")
-
-          for target in targets:
-              os.makedirs(f"{target}/assets", exist_ok=True)
-              home_html = route_htmls.get("/", "")
-              with open(f"{target}/index.html", "w", encoding="utf-8") as f:
-                  f.write(home_html)
-              with open(f"{target}/404.html", "w", encoding="utf-8") as f:
-                  f.write(home_html)
-
-              for route_name in ["auth", "chat", "market", "upload"]:
-                  route_html = route_htmls.get("/" + route_name, home_html)
-                  route_dir = f"{target}/{route_name}"
-                  os.makedirs(route_dir, exist_ok=True)
-                  with open(f"{route_dir}/index.html", "w", encoding="utf-8") as rf:
-                      rf.write(route_html)
-                  with open(f"{target}/{route_name}.html", "w", encoding="utf-8") as rf2:
-                      rf2.write(route_html)
-
-          downloaded = 0
-          for asset in sorted(all_assets):
-              full_url = base_url + asset
-              try:
-                  areq = urllib.request.Request(full_url, headers=headers)
-                  with urllib.request.urlopen(areq, timeout=30) as resp:
-                      content = resp.read()
-                      for target in targets:
-                          local_path = target + asset
-                          os.makedirs(os.path.dirname(local_path), exist_ok=True)
-                          with open(local_path, "wb") as out:
-                              out.write(content)
-                  downloaded += 1
-              except Exception as e:
-                  print(f"Warning downloading {asset}: {e}")
-
-          if downloaded != len(all_assets):
-              raise SystemExit(f"Asset packaging incomplete: downloaded {downloaded} of {len(all_assets)} assets")
-          if not any(asset.endswith(".css") for asset in all_assets):
-              raise SystemExit("No CSS stylesheet discovered; refusing to build an unstyled APK")
-          if not any(asset.endswith(".js") for asset in all_assets):
-              raise SystemExit("No JavaScript bundle discovered; refusing to build an empty APK")
-          print(f"Successfully packaged and verified all {downloaded} assets.")
-          PYEOF_INNER
-
-      - name: Include WebView update page
-        run: cp public/update-webview.html .output/public/update-webview.html
-
-      - name: Add Android platform
-        run: |
-          CAP_VERSION=$(node -p "require('@capacitor/core/package.json').version")
-          npm install --no-save --legacy-peer-deps --no-audit --no-fund "@capacitor/android@$CAP_VERSION"
           if [ ! -d "android" ]; then
-            npx cap add android
+            bunx cap add android
           fi
+          bun run prepare:android
 
       - name: Generate borderless Funtok app logo and TikTok Lite splash screen
         run: |
@@ -256,7 +120,7 @@ jobs:
           done
 
       - name: Sync Capacitor Android
-        run: npx cap sync android
+        run: bunx cap sync android
 
       - name: Configure Android permissions and AdMob app ID
         run: |
@@ -463,7 +327,7 @@ jobs:
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+          ./gradlew assembleDebug --stacktrace --max-workers=2
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4

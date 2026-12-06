@@ -8,6 +8,8 @@ export function refuseOfflineWorker(hostname: string, isProd: boolean, framed: b
 }
 
 export async function registerOfflineWorker() {
+  // APK assets are already local; a web worker must not replace their version.
+  if (import.meta.env["VITE_NATIVE_BUILD"] === "true") return;
   if (!("serviceWorker" in navigator)) return;
 
   try {
