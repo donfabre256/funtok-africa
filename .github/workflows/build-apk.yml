@@ -108,7 +108,7 @@ jobs:
                   raw = urllib.request.urlopen(req, timeout=30).read().decode("utf-8")
                   clean = sanitize_html(raw)
                   route_htmls[r] = clean
-                  matches = re.findall(r'["\'](/assets/[A-Za-z0-9_\-\.]+\.[a-z0-9]+)["\']', raw)
+                  matches = re.findall(r'["\'`](/assets/[A-Za-z0-9_\-\.]+\.[a-z0-9]+)["\'`]', raw)
                   all_assets.update(matches)
                   print(f"Loaded route {r} ({len(raw)} bytes)")
               except Exception as e:
@@ -124,7 +124,7 @@ jobs:
                   url = base_url + curr
                   c_req = urllib.request.Request(url, headers=headers)
                   code = urllib.request.urlopen(c_req, timeout=30).read().decode("utf-8")
-                  matches = re.findall(r'["\'](\.?/assets/[A-Za-z0-9_\-\.]+\.[a-z0-9]+|\./[A-Za-z0-9_\-\.]+\.[a-z0-9]+)["\']', code)
+                  matches = re.findall(r'["\'`](\.?/assets/[A-Za-z0-9_\-\.]+\.[a-z0-9]+|\./[A-Za-z0-9_\-\.]+\.[a-z0-9]+)["\'`]', code)
                   for m in matches:
                       if m.startswith("./"):
                           c = "/assets/" + m[2:]
