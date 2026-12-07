@@ -183,8 +183,152 @@ jobs:
           print(f"Successfully packaged and verified all {downloaded} assets.")
           PYEOF_INNER
 
+      # Android 7: old WebViews get a separate older-style copy of the app; newer phones keep the normal one.
+      - name: Add Android 7 fallback for old WebViews
+        run: |
+          mkdir -p /tmp/lw && cd /tmp/lw
+          echo '{"name":"lw","private":true}' > package.json
+          npm install --no-audit --no-fund esbuild@0.24 core-js@3 postcss@8 @csstools/postcss-cascade-layers lightningcss@1 abortcontroller-polyfill resize-observer-polyfill acorn @babel/core @babel/plugin-transform-unicode-property-regex @babel/plugin-transform-named-capturing-groups-regex @babel/plugin-transform-dotall-regex @babel/plugin-transform-unicode-regex
+          cat > /tmp/lw/legacy-webview.mjs << 'LEGACYEOF'
+          // Adds an Android 7 (old WebView) fallback next to the modern build.
+          // Modern WebViews keep the original module scripts; old ones run the nomodule bundle.
+          import fs from "node:fs";
+          import path from "node:path";
+          import { createRequire } from "node:module";
+          const require = createRequire(import.meta.url);
+          const esbuild = require("esbuild");
+          const postcss = require("postcss");
+          const layers = require("@csstools/postcss-cascade-layers");
+          const { transform: lcss, browserslistToTargets } = require("lightningcss");
+
+          const root = path.resolve(process.argv[2] || ".output/public");
+          const TARGET = ["chrome51"];
+          const htmlFiles = [];
+          (function walk(d) { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); const s = fs.statSync(p); if (s.isDirectory()) { if (f !== "assets") walk(p); } else if (f.endsWith(".html")) htmlFiles.push(p); } })(root);
+
+          const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
+          const entryMatch = home.match(/<script[^>]*type="module"[^>]*src="(\/assets\/[^"]+\.js)"/);
+          if (!entryMatch) throw new Error("No module entry script found in index.html");
+          const entry = path.join(root, entryMatch[1]);
+          const cssMatch = home.match(/<link[^>]*rel="stylesheet"[^>]*href="(\/assets\/[^"]+\.css)"/);
+          if (!cssMatch) throw new Error("No stylesheet found in index.html");
+
+          // 1. One self-contained old-browser app bundle (dynamic imports are inlined).
+          await esbuild.build({
+            entryPoints: [entry], bundle: true, format: "iife", target: TARGET, minify: true,
+            outfile: path.join(root, "assets/legacy-app.js"), logLevel: "error",
+            define: { "import.meta.url": "document.baseURI", "import.meta.resolve": "undefined", "import.meta.env": "{}" },
+          });
+          // Old WebViews reject newer regular-expression syntax; rewrite it.
+          const babel = require("@babel/core");
+          const appFile = path.join(root, "assets/legacy-app.js");
+          fs.writeFileSync(appFile, babel.transformSync(fs.readFileSync(appFile, "utf8"), { babelrc: false, configFile: false, compact: true, comments: false, sourceType: "script",
+            plugins: ["unicode-property-regex", "named-capturing-groups-regex", "dotall-regex", "unicode-regex"].map((n) => require.resolve(`@babel/plugin-transform-${n}`)) }).code);
+          const appCode = fs.readFileSync(appFile, "utf8");
+          require("acorn").parse(appCode, { ecmaVersion: 2016 });
+          if (/\bimport\(/.test(appCode)) console.warn("legacy-app.js still contains import(); some screens may not open on old WebViews");
+
+          // 2. Polyfills for JS features and browser APIs missing from WebView 51.
+          const polyEntry = path.join(root, "assets/__legacy-polyfills-entry.js");
+          fs.writeFileSync(polyEntry, `
+          import "core-js/stable";
+          import "abortcontroller-polyfill/dist/abortcontroller-polyfill-only";
+          import RO from "resize-observer-polyfill";
+          if (!window.ResizeObserver) window.ResizeObserver = RO;
+          if (window.crypto && !crypto.randomUUID) crypto.randomUUID = function () {
+            var b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+            var h = []; for (var i = 0; i < 16; i++) h.push((b[i] + 256).toString(16).slice(1));
+            return h.slice(0,4).join("")+"-"+h.slice(4,6).join("")+"-"+h.slice(6,8).join("")+"-"+h.slice(8,10).join("")+"-"+h.slice(10).join("");
+          };
+          [Element.prototype, Document.prototype, DocumentFragment.prototype].forEach(function (p) {
+            function nodes(a) { var f = document.createDocumentFragment(); for (var i = 0; i < a.length; i++) f.appendChild(a[i] instanceof Node ? a[i] : document.createTextNode(String(a[i]))); return f; }
+            if (!p.append) p.append = function () { this.appendChild(nodes(arguments)); };
+            if (!p.prepend) p.prepend = function () { this.insertBefore(nodes(arguments), this.firstChild); };
+          });
+          var E = Element.prototype;
+          if (!E.replaceWith) E.replaceWith = function () { if (this.parentNode) this.parentNode.replaceChild(Array.prototype.slice.call(arguments).reduce(function (f, n) { f.appendChild(n instanceof Node ? n : document.createTextNode(String(n))); return f; }, document.createDocumentFragment()), this); };
+          if (!E.toggleAttribute) E.toggleAttribute = function (n, f) { var h = this.hasAttribute(n); if (f === undefined ? h : !f) { this.removeAttribute(n); return false; } this.setAttribute(n, ""); return true; };
+          if (!E.getAttributeNames) E.getAttributeNames = function () { return Array.prototype.map.call(this.attributes, function (a) { return a.name; }); };
+          `);
+          await esbuild.build({ entryPoints: [polyEntry], bundle: true, format: "iife", target: TARGET, minify: true, outfile: path.join(root, "assets/legacy-polyfills.js"), logLevel: "error", nodePaths: [path.join(path.dirname(new URL(import.meta.url).pathname), "node_modules")] });
+          fs.unlinkSync(polyEntry);
+
+          // 3. Old-browser stylesheet: no @layer, no nesting, rgb colours, vh before dvh, @property defaults.
+          const css = fs.readFileSync(path.join(root, cssMatch[1]), "utf8");
+          const props = [...css.matchAll(/@property\s+(--[\w-]+)\s*\{([^}]*)\}/g)]
+            .map(([, name, body]) => { const m = body.match(/initial-value\s*:\s*([^;]+)/); return m ? `${name}:${m[1].trim()}` : null; }).filter(Boolean);
+          let legacyCss = (await postcss([layers()]).process(css, { from: undefined })).css;
+          legacyCss = lcss({ filename: "styles.css", code: Buffer.from(legacyCss), minify: true, targets: browserslistToTargets(["chrome 51"]), errorRecovery: true }).code.toString();
+          legacyCss = legacyCss.replace(/([{;])([\w-]+):([^;{}]*?\d(?:\.\d+)?d(vh|vw)[^;{}]*)(?=[;}])/g, (_, p, prop, val) => `${p}${prop}:${val.replace(/(\d(?:\.\d+)?)d(vh|vw)/g, "$1$2")};${prop}:${val}`);
+          if (props.length) legacyCss = `*,:before,:after,::backdrop{${props.join(";")}}` + legacyCss;
+          fs.writeFileSync(path.join(root, "assets/legacy-styles.css"), legacyCss);
+
+          // 4. Every HTML page: old-syntax inline scripts, and nomodule fallbacks.
+          const head = `<script>if(!("noModule" in document.createElement("script"))){document.documentElement.className+=" legacy-webview";document.write('<link rel="stylesheet" href="/assets/legacy-styles.css">');}</script><script nomodule src="/assets/legacy-polyfills.js"></script>`;
+          for (const file of htmlFiles) {
+            let html = fs.readFileSync(file, "utf8");
+            const scripts = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="(?:module|application\/(?:ld\+)?json)")([^>]*)>([\s\S]*?)<\/script>/g)];
+            for (const [whole, attrs, code] of scripts) {
+              if (!code.trim()) continue;
+              try {
+                const out = esbuild.transformSync(code, { loader: "js", target: TARGET, minify: true, format: "iife", supported: { "template-literal": true } }).code.trim().replace(/<\/script/gi, "<\\/script");
+                html = html.replace(whole, `<script${attrs}>${out}</script>`);
+              } catch (e) { console.warn(`Kept an inline script in ${path.relative(root, file)} unchanged: ${e.message.split("\n")[0]}`); }
+            }
+            if (!html.includes("legacy-polyfills.js")) html = html.replace(/<head([^>]*)>/i, `<head$1>${head}`);
+            if (!html.includes("legacy-app.js")) html = html.replace("</body>", `<script nomodule defer src="/assets/legacy-app.js"></script></body>`);
+            fs.writeFileSync(file, html);
+          }
+          console.log(`Android 7 fallback added: ${htmlFiles.length} pages, app ${(appCode.length/1024/1024).toFixed(2)} MB, css ${(legacyCss.length/1024).toFixed(0)} KB, ${props.length} CSS defaults`);
+          LEGACYEOF
+          cd "$GITHUB_WORKSPACE"
+          node /tmp/lw/legacy-webview.mjs .output/public
+          node /tmp/lw/legacy-webview.mjs dist/client
+
       - name: Include WebView update page
         run: cp public/update-webview.html .output/public/update-webview.html
+
+      # Capacitor 8 is what the last good APK used (system bars, safe areas, Google return).
+      - name: Use Capacitor 8 and Android settings
+        run: |
+          cat > capacitor.config.ts << 'CAPEOF'
+          import type { CapacitorConfig } from "@capacitor/cli";
+
+          const config: CapacitorConfig = {
+            appId: "com.funtok.app",
+            appName: "Funtok",
+            webDir: ".output/public",
+            backgroundColor: "#000000",
+            android: {
+              minWebViewVersion: 55,
+            },
+            plugins: {
+              SplashScreen: {
+                launchAutoHide: false,
+                launchShowDuration: 3000,
+                backgroundColor: "#000000",
+                androidSplashResourceName: "splash",
+                androidScaleType: "CENTER_INSIDE",
+                showSpinner: false,
+                splashFullScreen: false,
+                splashImmersive: false,
+              },
+              SystemBars: {
+                hidden: false,
+                style: "DARK",
+                insetsHandling: "css",
+                initialViewportFitValueHint: "cover",
+              },
+              AdMob: {
+                appId: "ca-app-pub-3877753844959715~4589245523",
+              },
+            },
+          };
+
+          export default config;
+          CAPEOF
+          npm install --no-save --legacy-peer-deps --no-audit --no-fund "@capacitor/core@^8" "@capacitor/cli@^8" "@capacitor/app@^8" "@capacitor/browser@^8" "@capacitor/splash-screen@^8" "@capacitor-community/admob@^8"
+          node -p "'Capacitor ' + require('@capacitor/core/package.json').version"
 
       - name: Add Android platform
         run: |
